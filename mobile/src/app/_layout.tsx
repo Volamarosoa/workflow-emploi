@@ -1,0 +1,55 @@
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { FournisseurDonnees, useDonnees } from '@/donnees';
+import { POLICE, useCouleurs } from '@/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+function Navigation() {
+  const c = useCouleurs();
+  const { pret, connexion } = useDonnees();
+  const [polices, erreurPolices] = useFonts({
+    [POLICE.normale]: require('../../assets/polices/DMSans_400Regular.ttf'),
+    [POLICE.forte]: require('../../assets/polices/DMSans_600SemiBold.ttf'),
+  });
+  const charge = pret && (polices || !!erreurPolices);
+  useEffect(() => {
+    if (charge) SplashScreen.hideAsync();
+  }, [charge]);
+  if (!charge) return null;
+
+  return (
+    <>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: c.fond },
+          headerTintColor: c.violet,
+          headerTitleStyle: { fontFamily: POLICE.forte, color: c.encre },
+          headerShadowVisible: false,
+          headerBackTitle: 'Retour',
+          contentStyle: { backgroundColor: c.fond },
+        }}>
+        {/* Sans adresse du PC, il n'y a rien à montrer : seul l'écran de connexion est accessible. */}
+        <Stack.Protected guard={!!connexion}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Offres' }} />
+          <Stack.Screen name="offre/[id]" options={{ title: 'Offre' }} />
+          <Stack.Screen name="profil" options={{ title: 'Mon profil' }} />
+        </Stack.Protected>
+        <Stack.Screen name="connexion" options={{ title: 'Connexion au PC' }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function Racine() {
+  return (
+    <FournisseurDonnees>
+      <Navigation />
+    </FournisseurDonnees>
+  );
+}
