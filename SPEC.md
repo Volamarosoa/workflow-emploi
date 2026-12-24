@@ -1,6 +1,6 @@
 # Workflow Emploi : spécification v0.3
 
-Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres ; étape 2 codée, à essayer sur le téléphone ; étape 3 codée, à essayer avec une vraie clé Claude et un vrai compte Gmail ; étape 4 codée, à essayer avec de vraies alertes et sur le téléphone. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
+Date : 24 décembre 2026. Statut : étape 1 codée, objectif atteint sur les 10 premières offres (12 notées sur 50) ; étape 2 codée, à essayer sur le téléphone ; étape 3 codée, à essayer avec une vraie clé Claude et un vrai compte Gmail ; étape 4 codée, à essayer avec de vraies alertes et sur le téléphone. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
 
 ## 1. Objectif
 
@@ -132,6 +132,8 @@ offres, le résultat réel peut donc être un peu plus bas. 43 missions à la t�
 des postes de développement, sont maintenant signalées et plafonnées à 45.
 
 **Mesure** : tu notes 50 offres réelles « pertinente » ou « non ». Objectif : au moins 7 offres pertinentes sur les 10 premières. Ces 50 offres sont fixées une fois pour toutes, présentées dans le désordre et sans leur score, pour ne pas influencer tes réponses. Chaque changement de poids ou de modèle est comparé à ce jeu.
+
+**Premier résultat** (24 décembre 2026, tes réponses) : 9 offres pertinentes sur les 10 premières. 12 offres sur 50 sont notées, presque toutes en haut du classement : on ne sait pas encore si de bonnes offres sont classées trop bas.
 
 ## 6. Le chat avec Claude et ton compte
 
