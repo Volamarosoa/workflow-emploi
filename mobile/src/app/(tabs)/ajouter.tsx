@@ -1,11 +1,12 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bandeau, Bouton, Champ, PageDefilante, Texte } from '@/composants';
 import { useDonnees } from '@/donnees';
-import { lienSur, lireDate } from '@/format';
+import { incomplete, lienSur, lireDate, lirePartage } from '@/format';
 import { EnTete } from '@/offres';
 
 const VIDE = { titre: '', entreprise: '', url: '', lieu: 'Madagascar', publiee: '', fin: '', texte: '' };
@@ -23,10 +24,38 @@ function verifier(f: typeof VIDE): string | null {
 
 export default function Ajouter() {
   const insets = useSafeAreaInsets();
-  const { ajouterOffre } = useDonnees();
+  const { ajouterOffre, synchro } = useDonnees();
+  const { offre, partage, recu_le } = useLocalSearchParams<{ offre?: string; partage?: string; recu_le?: string }>();
   const [f, setF] = useState(VIDE);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [refusCollage, setRefusCollage] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  const aCompleter = synchro?.offres.find((o) => o.id === Number(offre) && incomplete(o)); // Une annonce déjà collée ne peut pas être remplacée par erreur.
+
+  /** Remplit seulement ce que le partage contient : le reste du formulaire est gardé. */
+  const remplir = (recu: string) => {
+    setErreur(null);
+    setRefusCollage(null);
+    const lu = Object.fromEntries(Object.entries(lirePartage(recu)).filter(([, v]) => v));
+    if (!Object.keys(lu).length) return setRefusCollage("Rien à reprendre. Copie d'abord le lien ou le texte de l'annonce.");
+    setF((avant) => ({ ...avant, ...lu }));
+  };
+  useEffect(() => {
+    if (!partage) return;
+    setF(VIDE);
+    remplir(partage);
+    router.setParams({ partage: undefined, recu_le: undefined, offre: undefined }); // Sinon, revenir sur l'onglet effacerait la saisie.
+  }, [partage, recu_le]);
+  useEffect(() => {
+    if (aCompleter) setF({ ...VIDE, titre: aCompleter.titre, entreprise: aCompleter.entreprise, lieu: aCompleter.lieu, url: aCompleter.liens[0]?.url ?? '' });
+  }, [aCompleter?.id]);
+  const abandonner = () => {
+    setF(VIDE);
+    setErreur(null);
+    setRefusCollage(null);
+    router.setParams({ offre: undefined });
+  };
+
   const champ = (cle: keyof typeof VIDE) => ({ value: f[cle], onChangeText: (v: string) => setF((avant) => ({ ...avant, [cle]: v })) });
 
   async function envoyer() {
@@ -37,10 +66,11 @@ export default function Ajouter() {
     try {
       const { id } = await ajouterOffre({
         titre: f.titre.trim(), entreprise: f.entreprise.trim(), url: f.url.trim(), lieu: f.lieu.trim() || 'Madagascar', texte: f.texte,
+        ...(aCompleter ? { offre_id: aCompleter.id } : {}),
         ...(f.publiee ? { publiee_le: `${lireDate(f.publiee)}T00:00:00Z` } : {}),
         ...(f.fin ? { fin_annonce: `${lireDate(f.fin)}T23:59:00Z` } : {}),
       });
-      setF(VIDE);
+      abandonner();
       router.push({ pathname: '/offre/[id]', params: { id } });
     } catch (e) {
       setErreur(`Offre non ajoutée. ${e instanceof Error ? e.message : ''}`);
@@ -53,7 +83,14 @@ export default function Ajouter() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <PageDefilante haut={insets.top + 16}>
         <EnTete debut="Ajouter" fin="une offre" />
-        <Texte couleur="doux">Pour une offre vue sur Asako, LinkedIn ou ailleurs.</Texte>
+        {aCompleter ? (
+          <>
+            <Texte couleur="doux">Offre reçue par mail : il manque seulement le texte de l'annonce, en bas de la page.</Texte>
+            <Bouton titre="Ajouter plutôt une autre offre" onPress={abandonner} />
+          </>
+        ) : <Texte couleur="doux">Pour une offre vue sur Asako, LinkedIn ou ailleurs. Copie son lien ou son texte, puis reviens ici.</Texte>}
+        <Bouton titre="Coller ce que j'ai copié" onPress={async () => remplir(await Clipboard.getStringAsync().catch(() => ''))} />
+        {refusCollage && <Bandeau>{refusCollage}</Bandeau>}
         <Champ label="Poste" {...champ('titre')} maxLength={200} />
         <Champ label="Entreprise" {...champ('entreprise')} maxLength={200} />
         <Champ label="Lien de l'annonce" {...champ('url')} keyboardType="url" autoCapitalize="none" autoCorrect={false} />

@@ -53,7 +53,7 @@ export type Synchro = {
 
 export type Etat = 'a_postuler' | 'envoyee' | 'relance' | 'entretien' | 'refus' | 'acceptee';
 export type Textes = { objet: string; mail: string; lettre: string };
-export type Services = { claude: boolean; gmail: string | null; depense: number; plafond: number };
+export type Services = { claude: boolean; gmail: string | null; alertes: boolean; depense: number; plafond: number };
 
 type SuiviCandidature = {
   offre_id: number;

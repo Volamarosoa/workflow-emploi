@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { FournisseurDonnees, useDonnees } from '@/donnees';
+import { OuvrirDepuisNotification } from '@/notifications';
 import { POLICE, useCouleurs } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -25,6 +26,7 @@ function Navigation() {
   return (
     <>
       <StatusBar style="dark" />
+      {connexion && <OuvrirDepuisNotification />}
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: c.fond },

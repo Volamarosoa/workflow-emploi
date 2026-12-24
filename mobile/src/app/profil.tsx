@@ -1,12 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Switch, View } from 'react-native';
 
-import { Bandeau, Bouton, BoutonIcone, Carte, Champ, PageDefilante, Texte } from '@/composants';
+import { Bandeau, Bouton, BoutonIcone, Carte, Champ, Interrupteur, PageDefilante, Texte, Titre } from '@/composants';
+import { lireNotifications } from '@/base';
 import { useDonnees, type Brouillon } from '@/donnees';
 import { ilYA, pluriel } from '@/format';
+import { activer, desactiver, disponibles } from '@/notifications';
+import { SCORE_PROCHE } from '@/rappels';
 import { useCouleurs } from '@/theme';
-import type { Profil } from '@/types';
+import type { Profil, Synchro } from '@/types';
 
 const LANGUES: Record<string, string> = { fr: 'Français', en: 'Anglais', mg: 'Malgache' };
 const depuis = (p: Profil): Brouillon => ({
@@ -14,7 +17,40 @@ const depuis = (p: Profil): Brouillon => ({
   competences: Object.fromEntries(p.competences.map((c) => [c.nom, c.preuve])),
   cibles: p.cibles.filter((c) => c.active).map((c) => c.nom),
 });
-const Titre = ({ children }: { children: string }) => <Texte fort taille={19} accessibilityRole="header">{children}</Texte>;
+
+function Notifications({ synchro }: { synchro: Synchro }) {
+  const [actives, setActives] = useState(false);
+  const [refus, setRefus] = useState<string | null>(null);
+  useEffect(() => {
+    lireNotifications().then(setActives);
+  }, []);
+  async function changer(v: boolean) {
+    setActives(v);
+    setRefus(null);
+    try {
+      const probleme = v ? await activer(synchro) : (await desactiver(), null);
+      if (probleme) {
+        setActives(false);
+        setRefus(probleme);
+      }
+    } catch (e) {
+      setActives(!v);
+      setRefus(`Réglage non enregistré. ${e instanceof Error ? e.message : ''}`);
+    }
+  }
+  return (
+    <Carte style={{ gap: 8 }}>
+      <Titre>Notifications</Titre>
+      {disponibles ? (
+        <>
+          <Interrupteur label="Me prévenir sur ce téléphone" valeur={actives} onChange={changer} />
+          <Texte taille={15} couleur="doux">Une relance à faire, une offre qui ferme demain, ou une nouvelle offre à {SCORE_PROCHE} et plus. Pour les nouvelles offres, ton PC doit être allumé, avec le serveur lancé, sur le même Wi-Fi.</Texte>
+        </>
+      ) : <Texte couleur="doux">Elles se règlent sur le téléphone, pas dans l'aperçu web.</Texte>}
+      {refus && <Bandeau>{refus}</Bandeau>}
+    </Carte>
+  );
+}
 
 function Competence({ nom, preuve, onChange, onRetirer }: { nom: string; preuve: string; onChange: (p: string) => void; onRetirer: () => void }) {
   const [ouverte, setOuverte] = useState(preuve === '');
@@ -157,7 +193,10 @@ export default function EcranProfil() {
             </Texte>
           ))}
           {!sources.length && <Texte couleur="doux">Aucune recherche effectuée pour l'instant.</Texte>}
+          {!synchro.services.alertes && <Texte taille={15} couleur="doux">Les alertes LinkedIn, Indeed et France Travail reçues par mail ne sont pas lues : l'autorisation se donne sur le PC.</Texte>}
         </Carte>
+
+        <Notifications synchro={synchro} />
 
         <Carte style={{ gap: 10 }}>
           <Titre>Connexion au PC</Titre>

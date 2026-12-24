@@ -45,7 +45,8 @@ export function choisir(offres: Offre[], aNoter: number[], liste: Liste, mainten
     case 'expirent':
       return ouvertes.filter((o) => o.echeance && Date.parse(o.echeance) <= maintenant + SEMAINE);
     case 'a_verifier':
-      return ouvertes.filter((o) => !o.publiee_le || o.eligible === 'inconnu');
+      // Les offres à compléter d'abord : elles attendent une action.
+      return ouvertes.filter((o) => !o.publiee_le || o.eligible === 'inconnu').sort((a, b) => Number(incomplete(b)) - Number(incomplete(a)));
     case 'a_noter': {
       const ids = new Set(aNoter);
       return ouvertes.filter((o) => ids.has(o.id));
@@ -55,10 +56,13 @@ export function choisir(offres: Offre[], aNoter: number[], liste: Liste, mainten
   }
 }
 
+/** Offre reçue par mail : l'annonce reste à coller, son score ne veut encore rien dire. */
+export const incomplete = (o: Pick<Offre, 'description'>) => !o.description;
+
 export function filtrer(offres: Offre[], f: Filtres): Offre[] {
   return offres.filter(
     (o) =>
-      o.score.total >= f.score &&
+      (incomplete(o) || o.score.total >= f.score) &&
       (!f.cible || o.score.cible === f.cible) &&
       (!f.source || o.liens.some((l) => l.source === f.source)),
   );
@@ -115,6 +119,26 @@ export function comparer(avant: string, apres: string): { avant: string[]; apres
 /** Ouvre l'application mail du téléphone, sans pièce jointe : ce lien ne le permet pas. */
 export const lienMail = (a: string, objet: string, corps: string) =>
   `mailto:${encodeURIComponent(a).replace('%40', '@')}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.replace(/\r?\n/g, '\r\n'))}`;
+
+/** Ce qu'on peut tirer d'un partage ou d'un copier-coller : un lien, parfois l'entreprise, parfois toute l'annonce. */
+export function lirePartage(recu: string): { url: string; entreprise: string; titre: string; texte: string } {
+  const url = (/https?:\/\/[^\s<>"]+/i.exec(recu)?.[0] ?? '').replace(/[).,;]+$/, '');
+  const reste = recu.replace(/https?:\/\/[^\s<>"]+/gi, ' ').trim();
+  if (reste.length > 300) return { url: adresseAnnonce(url), entreprise: '', titre: '', texte: reste };
+  const phrase = reste.replace(/\s+/g, ' ').replace(/[\s:]+$/, '');
+  // LinkedIn : « Check out this job at Acme », « Découvrez cette offre chez Acme ».
+  const chez = /^(?:check out|see|look at|d[ée]couvrez|d[ée]couvre|regarde[zr]?|voici)\b.*?\b(?:at|chez)\s+(.{2,100})$/i.exec(phrase);
+  const accroche = /^(?:check out|see|look at|d[ée]couvr|regarde|voici)/i.test(phrase);
+  return { url: adresseAnnonce(url), entreprise: chez?.[1] ?? '', titre: accroche || phrase.length < 2 ? '' : phrase.slice(0, 200), texte: '' };
+}
+
+/** Retire des liens LinkedIn et Indeed ce qui identifie la personne qui partage. */
+function adresseAnnonce(url: string): string {
+  const linkedin = /^https:\/\/(?:[\w-]+\.)?linkedin\.com\/(?:comm\/)?jobs\/view\/(?:[^/?]*-)?(\d{6,})/i.exec(url);
+  if (linkedin) return `https://www.linkedin.com/jobs/view/${linkedin[1]}/`;
+  const indeed = /^(https:\/\/(?:[\w-]+\.)?indeed\.com)\/[^?]*\?(?:.*&)?jk=(\w{8,32})/i.exec(url);
+  return indeed ? `${indeed[1]}/viewjob?jk=${indeed[2]}` : url;
+}
 
 export const lienSur = (url: string) => /^https?:\/\//i.test(url);
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;

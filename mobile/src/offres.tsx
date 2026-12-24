@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bandeau, Bouton, BoutonIcone, Carte, Choix, Etiquette, Texte } from './composants';
 import { useDonnees, useListe } from './donnees';
-import { contrat, echeance, ilYA, jour, lieu, pluriel } from './format';
+import { contrat, echeance, ilYA, incomplete, jour, lieu, pluriel } from './format';
 import { LARGEUR, useCouleurs } from './theme';
 import type { Liste, Offre } from './types';
 
@@ -40,18 +40,18 @@ function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
       <Pressable
         onPress={() => router.push({ pathname: '/offre/[id]', params: { id: o.id } })}
         accessibilityRole="button"
-        accessibilityLabel={`${o.titre}, ${o.entreprise}, score ${o.score.total} sur 100. Ouvrir la fiche`}
+        accessibilityLabel={`${o.titre}, ${o.entreprise}, ${incomplete(o) ? 'annonce à compléter' : `score ${o.score.total} sur 100`}. Ouvrir la fiche`}
         style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}>
         <View style={s.tete}>
           <Texte fort taille={18} style={{ flex: 1 }}>{o.titre}</Texte>
-          <Texte fort taille={30} couleur="violet">{o.score.total}</Texte>
+          {!incomplete(o) && <Texte fort taille={30} couleur="violet">{o.score.total}</Texte>}
         </View>
         <Texte taille={15} couleur="doux">{[o.entreprise, lieu(o), contrat(o.contrat)].filter(Boolean).join(' · ')}</Texte>
         <Texte taille={15} couleur="doux">
           {o.publiee_le ? `Publiée le ${jour(o.publiee_le)}` : 'Date de publication inconnue'}. {echeance(o)}.
         </Texte>
         {!!atouts && <Texte taille={15}>Tes atouts : {atouts}</Texte>}
-        {!!o.score.alertes[0] && <Etiquette>{o.score.alertes[0]}</Etiquette>}
+        {incomplete(o) ? <Texte taille={15} fort couleur="violet">Reçue par mail : colle l'annonce pour calculer le score</Texte> : !!o.score.alertes[0] && <Etiquette>{o.score.alertes[0]}</Etiquette>}
         {!aNoter && o.pertinente !== null && <Texte taille={14} fort couleur="violet">{o.pertinente ? 'Notée pertinente' : 'Notée « pas pour moi »'}</Texte>}
       </Pressable>
       {aNoter && <BoutonsNote offre={o} />}

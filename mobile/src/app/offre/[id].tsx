@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 
 import { Bandeau, Bouton, Carte, Etiquette, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
-import { contrat, echeance, jour, lienSur, lieu, nomEtat } from '@/format';
+import { contrat, echeance, incomplete, jour, lienSur, lieu, nomEtat } from '@/format';
 import { BoutonsNote } from '@/offres';
 import { useCouleurs } from '@/theme';
 import type { Critere, Offre } from '@/types';
@@ -70,11 +70,22 @@ export default function Fiche() {
         <Texte couleur="doux">{o.publiee_le ? `Publiée le ${jour(o.publiee_le)}` : 'Date de publication inconnue'}. {echeance(o)}.</Texte>
       </View>
 
+      {incomplete(o) && (
+        <Carte style={{ gap: 12 }}>
+          <Titre>Annonce à compléter</Titre>
+          <Texte>Cette offre vient d'un mail d'alerte, qui ne contient pas l'annonce. Ouvre-la, copie son texte, puis colle-le ici pour calculer ton score.</Texte>
+          {o.liens.filter((l) => lienSur(l.url)).map((l) => <Bouton key={l.source} titre={`Voir sur ${l.source}`} onPress={() => ouvrir(l.url)} />)}
+          <Bouton principal titre="Coller l'annonce" onPress={() => router.push({ pathname: '/ajouter', params: { offre: o.id } })} />
+          {echec && <Bandeau>{echec}</Bandeau>}
+        </Carte>
+      )}
+
       {candidature && <Texte fort couleur="violet">Candidature : {nomEtat(candidature.etat).toLowerCase()}</Texte>}
-      <Bouton principal titre={candidature ? 'Ouvrir ma candidature' : 'Préparer ma candidature'} onPress={() => router.push({ pathname: '/candidature/[id]', params: { id: o.id } })} />
+      <Bouton principal={!incomplete(o)} titre={candidature ? 'Ouvrir ma candidature' : 'Préparer ma candidature'} onPress={() => router.push({ pathname: '/candidature/[id]', params: { id: o.id } })} />
 
       {score.alertes.map((a) => <Etiquette key={a}>{a}</Etiquette>)}
 
+      {!incomplete(o) && <>
       <Carte style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Texte fort taille={44} couleur="violet">{score.total}</Texte>
@@ -111,6 +122,7 @@ export default function Fiche() {
       {o.liens.filter((l) => lienSur(l.url)).map((l) => (
         <Bouton key={l.source} titre={l.source === 'Ajout manuel' ? "Ouvrir l'annonce" : `Voir sur ${l.source}`} onPress={() => ouvrir(l.url)} />
       ))}
+      </>}
     </PageDefilante>
   );
 }

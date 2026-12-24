@@ -4,12 +4,14 @@ import { AppState, Platform } from 'react-native';
 
 import { appel, ErreurApi } from './api';
 import * as base from './base';
+import { envoyerNotes, telechargerCopie } from './copie';
 import { choisir, filtrer } from './format';
+import { programmer } from './notifications';
 import type { Atelier, Candidature, Connexion, Filtres, Liste, Offre, Score, Synchro } from './types';
 
 /** Modifications du profil pas encore enregistrées : gardées si l'on quitte l'écran. */
 export type Brouillon = { annees: number; competences: Record<string, string>; cibles: string[] };
-export type NouvelleOffre = { titre: string; entreprise: string; url: string; lieu: string; texte: string; publiee_le?: string; fin_annonce?: string };
+export type NouvelleOffre = { titre: string; entreprise: string; url: string; lieu: string; texte: string; publiee_le?: string; fin_annonce?: string; offre_id?: number };
 type OptionsAppel = Parameters<typeof appel>[2];
 type Activite = 'synchro' | 'collecte' | 'score' | null;
 
@@ -50,17 +52,6 @@ export function adresseProbable(): string {
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-async function envoyerNotes(c: Connexion) {
-  for (const a of await base.lireAttente()) {
-    try {
-      await appel(c, `/api/offres/${a.offre_id}/retour`, { corps: { pertinente: a.pertinente === null ? null : !!a.pertinente } });
-    } catch (e) {
-      if (!(e instanceof ErreurApi && e.statut === 404)) throw e; // 404 : l'offre n'existe plus, la note non plus.
-    }
-    await base.retirerAttente(a);
-  }
-}
-
 export function FournisseurDonnees({ children }: { children: ReactNode }) {
   const [pret, setPret] = useState(false);
   const [connexion, setConnexion] = useState<Connexion | null>(null);
@@ -81,12 +72,7 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
 
   const telecharger = useCallback(async (c: Connexion) => {
     derniere.current = Date.now();
-    await envoyerNotes(c);
-    const s = await appel<Synchro>(c, '/api/synchro', { delai: 30000 });
-    // Une note donnée pendant le téléchargement est plus récente que la réponse du PC.
-    const attente = new Map((await base.lireAttente()).map((a) => [a.offre_id, a.pertinente === null ? null : !!a.pertinente]));
-    s.offres = s.offres.map((o) => (attente.has(o.id) ? { ...o, pertinente: attente.get(o.id)! } : o));
-    await base.ecrireSynchro(s);
+    const s = await telechargerCopie(c);
     setSynchro(s);
   }, []);
 
@@ -244,6 +230,11 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
     });
     return () => abonnement.remove();
   }, [pret, connexion, synchroniser]);
+
+  // Chaque changement d'offre ou de candidature déplace les rappels.
+  useEffect(() => {
+    if (synchro) programmer(synchro).catch(() => undefined);
+  }, [synchro]);
 
   const valeur = useMemo(
     () => ({ pret, connexion, synchro, activite, erreur, filtres, setFiltres, brouillon, setBrouillon, synchroniser, collecter, connecter, noterOffre, ajouterOffre, enregistrerProfil, candidature, retirerCandidature }),

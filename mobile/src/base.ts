@@ -34,12 +34,15 @@ const ecrireInfo = async (cle: string, valeur: unknown) =>
 export const lireConnexion = () => lireInfo<Connexion>('connexion');
 export const ecrireConnexion = (c: Connexion) => ecrireInfo('connexion', c);
 
+export const lireNotifications = async () => (await lireInfo<boolean>('notifications')) ?? false;
+export const ecrireNotifications = (v: boolean) => ecrireInfo('notifications', v);
+
 export async function lireSynchro(): Promise<Synchro | null> {
   const infos = await lireInfo<Infos>('synchro');
   if (!infos) return null;
   const lignes = await (await base()).getAllAsync<{ donnees: string }>('SELECT donnees FROM offre ORDER BY rang');
   // Une copie faite par une version précédente de l'application n'a pas de candidatures.
-  return { ...infos, candidatures: infos.candidatures ?? [], services: infos.services ?? { claude: false, gmail: null, depense: 0, plafond: 0 }, offres: lignes.map((l) => JSON.parse(l.donnees) as Offre) };
+  return { ...infos, candidatures: infos.candidatures ?? [], services: infos.services ?? { claude: false, gmail: null, alertes: false, depense: 0, plafond: 0 }, offres: lignes.map((l) => JSON.parse(l.donnees) as Offre) };
 }
 
 export async function ecrireSynchro({ offres, ...infos }: Synchro): Promise<void> {
