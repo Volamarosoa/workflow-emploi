@@ -98,8 +98,8 @@ def test_synchro(dossier):
     with base.ouvrir() as cx:
         i = ajouter(cx)
     s = client().get("/api/synchro").json()
-    assert [o["id"] for o in s["offres"]] == s["listes"]["nouvelles"] == [i]
-    assert s["listes"]["expirent"] == [] and s["en_cours"] is False
+    assert [o["id"] for o in s["offres"]] == s["a_noter"] == [i]
+    assert s["en_cours"] is False
     assert s["profil"]["personnel"] is False and len(s["profil"]["cibles"]) == 3
 
 

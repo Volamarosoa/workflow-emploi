@@ -94,8 +94,9 @@ def offres(liste: Liste = "nouvelles"):
 def synchro():
     """Tout ce que le téléphone garde pour fonctionner hors connexion, en une seule réponse."""
     with closing(base.ouvrir()) as cx:
-        listes = {l: [o["id"] for o in lister(cx, l)] for l in ("nouvelles", "expirent", "a_verifier", "a_noter")}
-        return {"faite_le": base.iso(base.maintenant()), "offres": lister(cx, "toutes"), "listes": listes,
+        # Les listes liées aux dates sont calculées par le téléphone : elles restent justes hors connexion.
+        return {"faite_le": base.iso(base.maintenant()), "offres": lister(cx, "toutes"),
+                "a_noter": [o["id"] for o in lister(cx, "a_noter")],
                 "sources": lire_sources(cx), "profil": profil.pour_application(), "en_cours": verrou.locked()}
 
 
