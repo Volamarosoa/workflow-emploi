@@ -1,4 +1,4 @@
-"""python -m emploi collecter | noter | servir [--telephone] | cle [--supprimer] | gmail <fichier.json> [--alertes] [--supprimer] | alertes"""
+"""python -m emploi collecter | noter | servir [--telephone] | cle [--supprimer] | gmail <fichier.json> [--alertes] [--supprimer] | alertes | sauvegarde"""
 import sys
 from contextlib import closing
 
@@ -51,5 +51,11 @@ elif commande == "alertes":
     print(f"{lus} mails lus, {len(offres)} offres reconnues, {rates} mails non compris")
     for o in offres:
         print(f"- {o['source']} : {o['titre']} | {o['entreprise']} | {o['lieu'] or 'lieu absent'}")
+elif commande == "sauvegarde":
+    from . import sauvegarde
+    chemin = base.CHEMIN.parent / "mes-donnees-emploi.json"
+    with closing(base.ouvrir()) as cx:
+        sauvegarde.ecrire(cx, chemin)
+    print(f"Fichier créé : {chemin}\nIl contient ton profil, tes CV et tes candidatures : ne le partage pas.")
 else:
     sys.exit(__doc__)
