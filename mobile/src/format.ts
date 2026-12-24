@@ -48,8 +48,9 @@ export function choisir(offres: Offre[], aNoter: number[], liste: Liste, mainten
       // Les offres à compléter d'abord : elles attendent une action.
       return ouvertes.filter((o) => !o.publiee_le || o.eligible === 'inconnu').sort((a, b) => Number(incomplete(b)) - Number(incomplete(a)));
     case 'a_noter': {
-      const ids = new Set(aNoter);
-      return ouvertes.filter((o) => ids.has(o.id));
+      // Dans l'ordre du PC, qui ne suit pas le score.
+      const parId = new Map(ouvertes.map((o) => [o.id, o]));
+      return aNoter.flatMap((id) => parId.get(id) ?? []);
     }
     default:
       return ouvertes;

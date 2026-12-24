@@ -51,13 +51,13 @@ function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
   return (
     <Carte>
       <Pressable
-        onPress={() => router.push({ pathname: '/offre/[id]', params: { id: o.id } })}
+        onPress={() => router.push({ pathname: '/offre/[id]', params: { id: o.id, ...(aNoter && { noter: '1' }) } })}
         accessibilityRole="button"
-        accessibilityLabel={`${o.titre}, ${o.entreprise}, ${incomplete(o) ? 'annonce à compléter' : `score ${o.score.total} sur 100`}. Ouvrir la fiche`}
+        accessibilityLabel={`${o.titre}, ${o.entreprise}, ${incomplete(o) ? 'annonce à compléter' : aNoter ? 'à noter' : `score ${o.score.total} sur 100`}. Ouvrir la fiche`}
         style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}>
         <View style={s.tete}>
           <Texte fort taille={18} style={{ flex: 1 }}>{o.titre}</Texte>
-          {!incomplete(o) && <Texte fort taille={30} couleur="violet">{o.score.total}</Texte>}
+          {!incomplete(o) && !aNoter && <Texte fort taille={30} couleur="violet">{o.score.total}</Texte>}
         </View>
         <Texte taille={15} couleur="doux">{[o.entreprise, lieu(o), contrat(o.contrat)].filter(Boolean).join(' · ')}</Texte>
         <Texte taille={15} couleur="doux">
@@ -104,6 +104,7 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
   const { visibles, masquees } = useListe(liste);
   const aVerifier = useListe('a_verifier').visibles.length;
   const aNoter = liste === 'a_noter';
+  const mesure = synchro?.mesure;
   const notees = visibles.filter((o) => o.pertinente !== null).length;
   const compte = aNoter ? `${pluriel(notees, 'offre')} ${notees > 1 ? 'notées' : 'notée'} sur ${visibles.length}` : pluriel(visibles.length, 'offre') + (masquees ? `, ${masquees} hors filtres` : '');
 
@@ -128,7 +129,10 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
               <Bouton titre={`À vérifier${aVerifier ? ` (${aVerifier})` : ''}`} choisi={liste === 'a_verifier'} onPress={() => setPeriode('a_verifier')} style={s.part} />
             </View>
           )}
-          {aNoter && <Texte taille={15} couleur="doux">Dis si chaque offre te convient : tes réponses servent à mesurer et à améliorer le tri.</Texte>}
+          {aNoter && <Texte taille={15} couleur="doux">Postulerais-tu à cette offre ? Le score est caché pour ne pas influencer ta réponse.</Texte>}
+          {aNoter && !!mesure?.total && mesure.notees === mesure.total && (
+            <Bandeau succes>{`Tout est noté : ${mesure.haut_pertinentes} des 10 offres les mieux classées te conviennent (objectif : 7), et ${mesure.pertinentes} sur ${mesure.total} en tout.`}</Bandeau>
+          )}
           <View style={s.ligne}>
             <Texte taille={15} couleur="doux" style={{ flex: 1 }}>
               {compte}

@@ -103,6 +103,30 @@ def test_synchro(dossier):
     assert s["profil"]["personnel"] is False and len(s["profil"]["cibles"]) == 3
 
 
+def test_echantillon_fixe(cx):
+    """La mesure porte toujours sur les mêmes 50 offres, sans montrer leur classement."""
+    for n in range(60):
+        base.enregistrer(cx, offre(entreprise=f"e{n}"))
+    collecte.renoter(cx)
+    premieres = {o["id"] for o in api.a_noter(cx)}
+    assert len(premieres) == 50 and api.mesurer(cx)["total"] == 50
+    classement = [o["id"] for o in api.lister(cx, "a_noter")]
+    assert [o["id"] for o in api.a_noter(cx)] != classement
+    # De nouvelles offres mieux classées n'entrent pas dans l'échantillon.
+    for n in range(5):
+        base.enregistrer(cx, offre(entreprise=f"nouvelle{n}"))
+    collecte.renoter(cx)
+    cx.execute("UPDATE score SET total = 100 WHERE offre_id NOT IN (SELECT offre_id FROM echantillon)")
+    assert {o["id"] for o in api.a_noter(cx)} == premieres
+    # Expirée : elle sort si elle n'est pas notée, elle compte encore si elle l'est.
+    notee, oubliee = classement[:2]
+    cx.execute("INSERT INTO retour VALUES (?, 1, '')", (notee,))
+    cx.execute("UPDATE offre SET fin_annonce = '2020-01-01T00:00:00Z' WHERE id IN (?, ?)", (notee, oubliee))
+    m = api.mesurer(cx)
+    assert (m["total"], m["notees"], m["pertinentes"], m["haut_pertinentes"], m["haut_non_notees"]) == (49, 1, 1, 1, 9)
+    assert api.a_noter(cx)[-1]["id"] == notee
+
+
 def test_retirer_une_note(dossier):
     with base.ouvrir() as cx:
         i = ajouter(cx)

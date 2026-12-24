@@ -26,7 +26,7 @@ test('les listes suivent les dates, même hors connexion', () => {
   assert.deepEqual(ids(choisir(offres, [], 'nouvelles', T)), [1]);
   assert.deepEqual(ids(choisir(offres, [], 'expirent', T)), [3]);
   assert.deepEqual(ids(choisir(offres, [], 'a_verifier', T)), [5, 6]);
-  assert.deepEqual(ids(choisir(offres, [2, 4], 'a_noter', T)), [2]);
+  assert.deepEqual(ids(choisir(offres, [6, 4, 2], 'a_noter', T)), [6, 2]);
   assert.deepEqual(ids(choisir(offres, [], 'toutes', T)), [1, 2, 3, 5, 6]);
   // Cinq jours plus tard sans synchronisation, l'offre 3 a expiré.
   assert.deepEqual(ids(choisir(offres, [], 'expirent', T + 5 * 86400000)), []);

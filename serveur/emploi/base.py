@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS retour (
     pertinente INTEGER NOT NULL CHECK (pertinente IN (0, 1)),
     note_le TEXT NOT NULL
 );
+-- Les 50 offres qui servent à mesurer le tri : fixées une fois, pour comparer les réglages sur le même jeu.
+CREATE TABLE IF NOT EXISTS echantillon (
+    offre_id INTEGER PRIMARY KEY REFERENCES offre(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS collecte (
     source TEXT NOT NULL,
     faite_le TEXT NOT NULL,

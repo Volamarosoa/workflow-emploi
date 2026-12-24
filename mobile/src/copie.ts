@@ -1,17 +1,20 @@
 // Échange avec le PC sans écran : utilisé par l'application ouverte et par la vérification en arrière-plan.
 import { appel, ErreurApi } from './api';
 import * as base from './base';
-import type { Connexion, Synchro } from './types';
+import type { Connexion, Mesure, Synchro } from './types';
 
-export async function envoyerNotes(c: Connexion): Promise<void> {
+/** Rend le résultat du tri après la dernière note envoyée. */
+export async function envoyerNotes(c: Connexion): Promise<Mesure | undefined> {
+  let mesure: Mesure | undefined;
   for (const a of await base.lireAttente()) {
     try {
-      await appel(c, `/api/offres/${a.offre_id}/retour`, { corps: { pertinente: a.pertinente === null ? null : !!a.pertinente } });
+      mesure = await appel<Mesure>(c, `/api/offres/${a.offre_id}/retour`, { corps: { pertinente: a.pertinente === null ? null : !!a.pertinente } });
     } catch (e) {
       if (!(e instanceof ErreurApi && e.statut === 404)) throw e; // 404 : l'offre n'existe plus, la note non plus.
     }
     await base.retirerAttente(a);
   }
+  return mesure;
 }
 
 export async function telechargerCopie(c: Connexion): Promise<Synchro> {

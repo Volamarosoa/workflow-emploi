@@ -44,7 +44,7 @@ function Manques({ titre, lignes }: { titre: string; lignes: Offre['score']['man
 }
 
 export default function Fiche() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, noter } = useLocalSearchParams<{ id: string; noter?: string }>();
   const { synchro } = useDonnees();
   const [entiere, setEntiere] = useState(false);
   const o = synchro?.offres.find((x) => x.id === Number(id));
@@ -83,14 +83,15 @@ export default function Fiche() {
       {score.alertes.map((a) => <Etiquette key={a}>{a}</Etiquette>)}
 
       {!incomplete(o) && <>
-      <Carte style={{ gap: 12 }}>
+      {/* Ouverte depuis « À noter » : le score influencerait la réponse. */}
+      {!noter && <Carte style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Texte fort taille={44} couleur="violet">{score.total}</Texte>
           <Texte couleur="doux" style={{ flex: 1 }}>sur 100 pour ta cible {score.cible}</Texte>
         </View>
         {CRITERES.map(([cle, nom, max]) => <Barre key={cle} nom={nom} points={score.detail[cle]} maximum={max} />)}
         {score.plafond !== null && <Texte taille={14} couleur="doux">Score limité à {score.plafond} à cause des points signalés plus haut.</Texte>}
-      </Carte>
+      </Carte>}
 
       <Carte style={{ gap: 10 }}>
         <Titre>Tes atouts</Titre>

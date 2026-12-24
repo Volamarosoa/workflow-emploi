@@ -51,6 +51,10 @@ def lister(cx, liste: str, jours: int = 7) -> list[dict]:
         # Sans le texte de l'annonce, il n'y a rien à juger.
         "a_noter": "description != ''",
     }.get(liste, "1")
+    filtre = f"(echeance IS NULL OR echeance >= :maintenant) AND (description != '' OR vue_le >= :ancienne) AND {condition}"
+    fixe = liste == "a_noter" and cx.execute("SELECT 1 FROM echantillon LIMIT 1").fetchone()
+    if fixe:  # Une offre déjà notée compte encore après son expiration.
+        filtre = f"id IN (SELECT offre_id FROM echantillon) AND (pertinente IS NOT NULL OR {filtre})"
     lignes = cx.execute(f"""
         SELECT * FROM (
             SELECT o.*, s.total, s.detail, r.pertinente,
@@ -58,13 +62,16 @@ def lister(cx, liste: str, jours: int = 7) -> list[dict]:
                         ELSE date_limite END AS echeance
             FROM offre o JOIN score s ON s.offre_id = o.id LEFT JOIN retour r ON r.offre_id = o.id
             WHERE eligible != 'non')
-        WHERE (echeance IS NULL OR echeance >= :maintenant) AND (description != '' OR vue_le >= :ancienne) AND {condition}
+        WHERE {filtre}
         ORDER BY total DESC, publiee_le DESC, id""",
         {"maintenant": maintenant, "debut": debut, "fin": fin, "ancienne": ancienne}).fetchall()
-    if liste == "a_noter":
+    if liste == "a_noter" and not fixe:
         # 30 offres du haut, et 20 réparties dans le reste pour repérer les bonnes offres mal classées.
         reste = lignes[30:]
         lignes = lignes[:30] + reste[::max(1, len(reste) // 20)][:20]
+        if len(lignes) == 50:
+            cx.executemany("INSERT OR IGNORE INTO echantillon VALUES (?)", [(l["id"],) for l in lignes])
+            cx.commit()
     liens = {}
     for l in cx.execute("SELECT * FROM offre_source ORDER BY source"):
         liens.setdefault(l["offre_id"], []).append({"source": l["source"], "url": l["url"]})
@@ -76,10 +83,18 @@ def lister(cx, liste: str, jours: int = 7) -> list[dict]:
     } for l in lignes]
 
 
+def a_noter(cx) -> list[dict]:
+    """Celles qui restent d'abord, dans un ordre fixe qui ne trahit pas le score : il influencerait la note."""
+    return sorted(lister(cx, "a_noter"), key=lambda o: (o["pertinente"] is not None, o["id"] * 7919 % 10007))
+
+
 def mesurer(cx) -> dict:
-    haut = lister(cx, "toutes")[:10]
+    offres = lister(cx, "a_noter")
+    haut = offres[:10]
     return {
-        "notees": cx.execute("SELECT count(*) FROM retour").fetchone()[0],
+        "total": len(offres),
+        "notees": sum(o["pertinente"] is not None for o in offres),
+        "pertinentes": sum(o["pertinente"] is True for o in offres),
         "haut_pertinentes": sum(o["pertinente"] is True for o in haut),
         "haut_non_notees": sum(o["pertinente"] is None for o in haut),
     }
@@ -93,7 +108,7 @@ def page():
 @app.get("/api/offres")
 def offres(liste: Liste = "nouvelles"):
     with closing(base.ouvrir()) as cx:
-        return lister(cx, liste)
+        return a_noter(cx) if liste == "a_noter" else lister(cx, liste)
 
 
 @app.get("/api/synchro")
@@ -102,7 +117,7 @@ def synchro():
     with closing(base.ouvrir()) as cx:
         # Les listes liées aux dates sont calculées par le téléphone : elles restent justes hors connexion.
         return {"faite_le": base.iso(base.maintenant()), "offres": lister(cx, "toutes"),
-                "a_noter": [o["id"] for o in lister(cx, "a_noter")],
+                "a_noter": [o["id"] for o in a_noter(cx)], "mesure": mesurer(cx),
                 "sources": lire_sources(cx), "profil": profil.pour_application(),
                 "candidatures": candidature.suivi(cx), "services": candidature.services(cx), "en_cours": verrou.locked()}
 
@@ -116,8 +131,9 @@ def etat(minimum: int = 50):
     with closing(base.ouvrir()) as cx:
         # Pastilles du menu : ce qui attend une action.
         compteurs = {l: sum(o["score"]["total"] >= minimum for o in lister(cx, l)) for l in ("expirent", "a_verifier")}
-        compteurs["a_noter"] = sum(o["pertinente"] is None for o in lister(cx, "a_noter"))
-        return {"sources": lire_sources(cx), "mesure": mesurer(cx), "compteurs": compteurs, "en_cours": verrou.locked()}
+        mesure = mesurer(cx)
+        compteurs["a_noter"] = mesure["total"] - mesure["notees"]
+        return {"sources": lire_sources(cx), "mesure": mesure, "compteurs": compteurs, "en_cours": verrou.locked()}
 
 
 class Retour(BaseModel):

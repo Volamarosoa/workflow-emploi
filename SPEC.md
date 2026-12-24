@@ -126,12 +126,12 @@ Règles communes :
 
 **Étape 4. ML personnalisé (V2)** : un modèle simple (régression logistique, puis LightGBM si les données le justifient) apprend de tes actions : ouvrir, garder, ignorer, postuler. Il réordonne la liste à partir d'une centaine de retours environ ; avant, il n'aurait pas assez de données.
 
-**Première évaluation provisoire** (24 décembre 2026, avis de Claude et non de l'utilisatrice, 50 offres lues sans voir
+**Première évaluation provisoire** (24 décembre 2026, avis de Claude et non le tien, 50 offres lues sans voir
 les scores) : 7 offres pertinentes sur les 10 premières, puis 8 après ajustement. Les règles ont été ajustées sur ces mêmes
 offres, le résultat réel peut donc être un peu plus bas. 43 missions à la tâche pour entraîner des IA, présentées comme
 des postes de développement, sont maintenant signalées et plafonnées à 45.
 
-**Mesure** : tu notes 50 offres réelles « pertinente » ou « non ». Objectif : au moins 7 offres pertinentes sur les 10 premières. Chaque changement de poids ou de modèle est comparé à ce jeu.
+**Mesure** : tu notes 50 offres réelles « pertinente » ou « non ». Objectif : au moins 7 offres pertinentes sur les 10 premières. Ces 50 offres sont fixées une fois pour toutes, présentées dans le désordre et sans leur score, pour ne pas influencer tes réponses. Chaque changement de poids ou de modèle est comparé à ce jeu.
 
 ## 6. Le chat avec Claude et ton compte
 

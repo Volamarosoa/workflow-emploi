@@ -40,10 +40,14 @@ export type Profil = {
   connues: string[];
 };
 
+/** Résultat du tri sur l'échantillon noté. `haut_…` : les 10 offres au meilleur score. */
+export type Mesure = { total: number; notees: number; pertinentes: number; haut_pertinentes: number; haut_non_notees: number };
+
 export type Synchro = {
   faite_le: string;
   offres: Offre[];
   a_noter: number[];
+  mesure?: Mesure; // Absente d'une copie faite par une version précédente.
   sources: Source[];
   profil: Profil;
   candidatures: Candidature[];

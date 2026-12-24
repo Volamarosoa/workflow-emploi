@@ -139,7 +139,9 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
         setErreur(message(e));
         return;
       }
-      if (connexion) await enFile(() => envoyerNotes(connexion)).catch(() => undefined); // Hors connexion : envoyée plus tard.
+      if (!connexion) return;
+      const mesure = await enFile(() => envoyerNotes(connexion)).catch(() => undefined); // Hors connexion : envoyée plus tard.
+      if (mesure) setSynchro((s) => s && { ...s, mesure });
     },
     [connexion, enFile],
   );

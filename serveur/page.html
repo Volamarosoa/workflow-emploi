@@ -97,8 +97,9 @@ function carte(o) {
   g.append(el("h2", o.titre), el("div", [o.entreprise, o.eligible === "oui" ? pays(o.lieu) : o.lieu, o.contrat].filter(Boolean).join(" · "), "doux"));
   const limite = o.date_limite ? "candidature avant le " + jour(o.date_limite) : o.fin_annonce ? "fin de l'annonce le " + jour(o.fin_annonce) : "échéance non indiquée";
   g.append(el("div", (o.publiee_le ? "Publiée le " + jour(o.publiee_le) : "Date de publication inconnue") + ", " + limite, "doux"));
-  tete.append(g, el("div", s.total, "score")); a.append(tete);
-  a.append(el("div", `${s.cible} · ` + Object.entries(CRITERES).map(([k,[n,m]]) => `${n} ${s.detail[k]}/${m}`).join(" · ") + (s.plafond ? ` · plafonné à ${s.plafond}` : ""), "doux"));
+  tete.append(g); a.append(tete);
+  // Le score reste caché pendant la notation : il influencerait la réponse.
+  if (onglet !== "a_noter") tete.append(el("div", s.total, "score")), a.append(el("div", `${s.cible} · ` + Object.entries(CRITERES).map(([k,[n,m]]) => `${n} ${s.detail[k]}/${m}`).join(" · ") + (s.plafond ? ` · plafonné à ${s.plafond}` : ""), "doux"));
   s.alertes.forEach(t => a.append(el("div", t, "alerte")));
   const at = s.atouts.map(x => `${x.competence} : ${x.preuve}`), ma = s.manques.map(x => x.competence + (x.demande ? "" : " (souhaité)") + (x.proche ? `, proche de ${x.proche}` : ""));
   a.append(puces("Tes atouts", at.slice(0, 5), "part"), puces("Ce qui manque", ma.slice(0, 6)));
@@ -138,7 +139,7 @@ async function etat() {
   const e = await appel("/api/etat?minimum=" + (+$("min").value || 0)), m = e.mesure;
   for (const [nom, n] of Object.entries(e.compteurs)) pastille(nom, n);
   const s = e.sources.map(x => x.erreur ? `${x.source} : en panne` : `${x.source} : ${x.recues}`).join(" · ") || "Aucune collecte pour l'instant";
-  $("etat").textContent = (e.en_cours ? "Collecte en cours… " : "") + s + ` — ${m.notees} offre${m.notees > 1 ? "s" : ""} notée${m.notees > 1 ? "s" : ""} ; top 10 : ${m.haut_pertinentes} pertinentes, ${m.haut_non_notees} à noter`;
+  $("etat").textContent = (e.en_cours ? "Collecte en cours… " : "") + s + ` — ${m.notees} offre${m.notees > 1 ? "s" : ""} notée${m.notees > 1 ? "s" : ""} sur ${m.total}` + (m.total && m.notees === m.total ? ` ; ${m.haut_pertinentes} pertinentes sur les 10 premières` : "");
   $("actualiser").disabled = e.en_cours; return e.en_cours;
 }
 $("actualiser").onclick = async () => { await appel("/api/collecte", {}); while (await etat()) await new Promise(r => setTimeout(r, 2000)); charger() };
