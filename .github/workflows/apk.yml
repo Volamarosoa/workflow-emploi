@@ -1,0 +1,38 @@
+# Fabrique l'APK sans compte Expo ni outils Android sur le PC. Changer `version` dans mobile/app.json en lance un nouveau.
+name: APK Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev, feat]
+    paths: [mobile/app.json, .github/workflows/apk.yml]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npx expo prebuild --platform android --no-install
+      # Signé avec la clé de test du modèle React Native : suffisant pour un usage personnel, pas pour le Play Store.
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: workflow-emploi-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
