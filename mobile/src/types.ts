@@ -46,7 +46,41 @@ export type Synchro = {
   a_noter: number[];
   sources: Source[];
   profil: Profil;
+  candidatures: Candidature[];
+  services: Services;
   en_cours: boolean;
+};
+
+export type Etat = 'a_postuler' | 'envoyee' | 'relance' | 'entretien' | 'refus' | 'acceptee';
+export type Textes = { objet: string; mail: string; lettre: string };
+export type Services = { claude: boolean; gmail: string | null; depense: number; plafond: number };
+
+type SuiviCandidature = {
+  offre_id: number;
+  etat: Etat;
+  destinataire: string;
+  envoi: '' | 'en_cours' | 'fait';
+  envoyee_le: string | null;
+  relance_le: string | null;
+  note: string;
+  modifiee_le: string;
+};
+/** Copie gardée sur le téléphone, avec les derniers textes. */
+export type Candidature = SuiviCandidature & { titre: string; entreprise: string; objet: string | null; mail: string | null; lettre: string | null };
+export type Version = Textes & { id: number; origine: 'claude' | 'chat' | 'toi'; creee_le: string; verification: string[] | null };
+export type Echange = { id: number; demande: string; reponse: string; proposition: Textes | null; decision: 'acceptee' | 'refusee' | null };
+
+export type Atelier = {
+  offre: { id: number; titre: string; entreprise: string };
+  liens: { source: string; url: string }[];
+  candidature: SuiviCandidature | null;
+  versions: Version[];
+  messages: Echange[];
+  controles: string[];
+  adresses: string[];
+  signature: string;
+  cv: string | null;
+  services: Services;
 };
 
 export type Connexion = { adresse: string; code: string };

@@ -1,7 +1,7 @@
 // Copie locale dans SQLite : tout reste consultable sans réseau.
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
-import type { Connexion, Offre, Synchro } from './types';
+import type { Candidature, Connexion, Offre, Synchro } from './types';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS offre (id INTEGER PRIMARY KEY NOT NULL, rang INTEGER NOT NULL, donnees TEXT NOT NULL);
@@ -38,7 +38,8 @@ export async function lireSynchro(): Promise<Synchro | null> {
   const infos = await lireInfo<Infos>('synchro');
   if (!infos) return null;
   const lignes = await (await base()).getAllAsync<{ donnees: string }>('SELECT donnees FROM offre ORDER BY rang');
-  return { ...infos, offres: lignes.map((l) => JSON.parse(l.donnees) as Offre) };
+  // Une copie faite par une version précédente de l'application n'a pas de candidatures.
+  return { ...infos, candidatures: infos.candidatures ?? [], services: infos.services ?? { claude: false, gmail: null, depense: 0, plafond: 0 }, offres: lignes.map((l) => JSON.parse(l.donnees) as Offre) };
 }
 
 export async function ecrireSynchro({ offres, ...infos }: Synchro): Promise<void> {
@@ -54,6 +55,10 @@ export async function ecrireSynchro({ offres, ...infos }: Synchro): Promise<void
     }
     await ecrireInfo('synchro', infos);
   });
+}
+
+export async function ecrireCandidatures(candidatures: Candidature[]): Promise<void> {
+  await (await base()).runAsync("UPDATE info SET valeur = json_set(valeur, '$.candidatures', json(?)) WHERE cle = 'synchro'", JSON.stringify(candidatures));
 }
 
 export async function lireAttente(): Promise<Attente[]> {

@@ -1,5 +1,5 @@
 // Fonctions sans écran ni réseau, testées par `npm test`.
-import type { Filtres, Liste, Offre } from './types';
+import type { Candidature, Etat, Filtres, Liste, Offre } from './types';
 
 const SEMAINE = 7 * 24 * 3600 * 1000;
 
@@ -78,6 +78,43 @@ export function lireAdresse(texte: string): string | null {
   const m = /^(?:https?:\/\/)?([\w.-]+)(?::(\d{1,5}))?\/?$/i.exec(texte.trim());
   return m ? `${m[1]}:${m[2] ?? '8010'}` : null;
 }
+
+export const ETATS: [Etat, string][] = [
+  ['a_postuler', 'À postuler'], ['envoyee', 'Envoyée'], ['relance', 'Relancée'], ['entretien', 'Entretien'], ['refus', 'Refusée'], ['acceptee', 'Acceptée'],
+];
+export const nomEtat = (e: Etat) => ETATS.find(([x]) => x === e)![1];
+
+export const aRelancer = (c: Pick<Candidature, 'etat' | 'relance_le'>, maintenant = Date.now()) =>
+  c.etat === 'envoyee' && !!c.relance_le && Date.parse(c.relance_le) <= maintenant;
+
+/** Groupes du suivi, dans l'ordre où ils demandent une action. Une candidature n'apparaît qu'une fois. */
+export function grouper(candidatures: Candidature[], maintenant = Date.now()): [string, Candidature[]][] {
+  const urgentes = candidatures.filter((c) => aRelancer(c, maintenant));
+  const autres = candidatures.filter((c) => !urgentes.includes(c));
+  const ordre: Etat[] = ['a_postuler', 'entretien', 'envoyee', 'relance', 'acceptee', 'refus'];
+  const groupes: [string, Candidature[]][] = [['À relancer', urgentes], ...ordre.map((e): [string, Candidature[]] => [nomEtat(e), autres.filter((c) => c.etat === e)])];
+  return groupes.filter(([, l]) => l.length);
+}
+
+/** Paragraphes retirés et ajoutés entre deux textes, dans l'ordre de lecture. */
+export function comparer(avant: string, apres: string): { avant: string[]; apres: string[] } {
+  const couper = (t: string) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+  const [a, b] = [couper(avant), couper(apres)];
+  const commun = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) commun[i][j] = a[i] === b[j] ? commun[i + 1][j + 1] + 1 : Math.max(commun[i + 1][j], commun[i][j + 1]);
+  const r = { avant: [] as string[], apres: [] as string[] };
+  let [i, j] = [0, 0];
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i] === b[j]) [i, j] = [i + 1, j + 1];
+    else if (j >= b.length || (i < a.length && commun[i + 1][j] >= commun[i][j + 1])) r.avant.push(a[i++]);
+    else r.apres.push(b[j++]);
+  }
+  return r;
+}
+
+/** Ouvre l'application mail du téléphone, sans pièce jointe : ce lien ne le permet pas. */
+export const lienMail = (a: string, objet: string, corps: string) =>
+  `mailto:${encodeURIComponent(a).replace('%40', '@')}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps.replace(/\r?\n/g, '\r\n'))}`;
 
 export const lienSur = (url: string) => /^https?:\/\//i.test(url);
 export const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;

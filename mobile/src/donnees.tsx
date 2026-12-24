@@ -5,11 +5,12 @@ import { AppState, Platform } from 'react-native';
 import { appel, ErreurApi } from './api';
 import * as base from './base';
 import { choisir, filtrer } from './format';
-import type { Connexion, Filtres, Liste, Offre, Score, Synchro } from './types';
+import type { Atelier, Candidature, Connexion, Filtres, Liste, Offre, Score, Synchro } from './types';
 
 /** Modifications du profil pas encore enregistrées : gardées si l'on quitte l'écran. */
 export type Brouillon = { annees: number; competences: Record<string, string>; cibles: string[] };
 export type NouvelleOffre = { titre: string; entreprise: string; url: string; lieu: string; texte: string; publiee_le?: string; fin_annonce?: string };
+type OptionsAppel = Parameters<typeof appel>[2];
 type Activite = 'synchro' | 'collecte' | 'score' | null;
 
 type Donnees = {
@@ -28,6 +29,8 @@ type Donnees = {
   noterOffre: (id: number, pertinente: boolean | null) => Promise<void>;
   ajouterOffre: (o: NouvelleOffre) => Promise<{ id: number; score: Score }>;
   enregistrerProfil: (b: Brouillon) => Promise<void>;
+  candidature: <T = Atelier>(id: number, chemin?: string, options?: OptionsAppel) => Promise<T>;
+  retirerCandidature: (id: number) => Promise<void>;
 };
 
 const Contexte = createContext<Donnees | null>(null);
@@ -187,6 +190,37 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
     [connexion, enFile, attendreLePc],
   );
 
+  const garderCandidatures = useCallback(async (changer: (c: Candidature[]) => Candidature[]) => {
+    const s = await base.lireSynchro();
+    if (!s) return;
+    const candidatures = changer(s.candidatures);
+    await base.ecrireCandidatures(candidatures);
+    setSynchro((x) => x && { ...x, candidatures });
+  }, []);
+
+  /** Hors de la file : une réponse de Claude peut prendre une minute et ne doit pas retenir les notes. */
+  const candidature = useCallback(
+    async <T = Atelier,>(id: number, chemin = '', options?: OptionsAppel): Promise<T> => {
+      if (!connexion) throw new Error('Connecte d’abord ton PC.');
+      const r = await appel<T | Atelier>(connexion, `/api/candidatures/${id}${chemin}`, options);
+      if (r && typeof r === 'object' && 'versions' in r) {
+        const { candidature: c, offre, versions } = r;
+        const { objet = null, mail = null, lettre = null } = versions[0] ?? {};
+        await enFile(() => garderCandidatures((l) => [...(c ? [{ ...c, titre: offre.titre, entreprise: offre.entreprise, objet, mail, lettre }] : []), ...l.filter((x) => x.offre_id !== id)]));
+      }
+      return r as T;
+    },
+    [connexion, enFile, garderCandidatures],
+  );
+
+  const retirerCandidature = useCallback(
+    async (id: number) => {
+      await candidature<unknown>(id, '', { methode: 'DELETE' });
+      await enFile(() => garderCandidatures((l) => l.filter((x) => x.offre_id !== id)));
+    },
+    [candidature, enFile, garderCandidatures],
+  );
+
   // Au démarrage : la copie locale d'abord, le réseau ensuite.
   useEffect(() => {
     (async () => {
@@ -212,8 +246,8 @@ export function FournisseurDonnees({ children }: { children: ReactNode }) {
   }, [pret, connexion, synchroniser]);
 
   const valeur = useMemo(
-    () => ({ pret, connexion, synchro, activite, erreur, filtres, setFiltres, brouillon, setBrouillon, synchroniser, collecter, connecter, noterOffre, ajouterOffre, enregistrerProfil }),
-    [pret, connexion, synchro, activite, erreur, filtres, brouillon, synchroniser, collecter, connecter, noterOffre, ajouterOffre, enregistrerProfil],
+    () => ({ pret, connexion, synchro, activite, erreur, filtres, setFiltres, brouillon, setBrouillon, synchroniser, collecter, connecter, noterOffre, ajouterOffre, enregistrerProfil, candidature, retirerCandidature }),
+    [pret, connexion, synchro, activite, erreur, filtres, brouillon, synchroniser, collecter, connecter, noterOffre, ajouterOffre, enregistrerProfil, candidature, retirerCandidature],
   );
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

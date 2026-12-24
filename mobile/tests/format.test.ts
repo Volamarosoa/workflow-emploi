@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { choisir, contrat, echeance, filtrer, ilYA, jour, lienSur, lieu, lireAdresse, lireDate } from '../src/format.ts';
-import type { Offre } from '../src/types.ts';
+import { aRelancer, choisir, comparer, contrat, echeance, filtrer, grouper, ilYA, jour, lienMail, lienSur, lieu, lireAdresse, lireDate } from '../src/format.ts';
+import type { Candidature, Etat, Offre } from '../src/types.ts';
 
 const T = Date.parse('2026-12-24T12:00:00Z');
 const offre = (id: number, k: Partial<Offre> = {}): Offre => ({
@@ -47,6 +47,22 @@ test('dates', () => {
   assert.equal(lireDate('demain'), null);
   assert.equal(ilYA('2026-12-24T10:30:00Z', T), 'il y a 1 h');
   assert.equal(ilYA('2026-12-22T10:30:00Z', T), 'il y a 2 jours');
+});
+
+test('suivi des candidatures', () => {
+  const c = (offre_id: number, etat: Etat, relance_le: string | null = null): Candidature => ({
+    offre_id, etat, relance_le, destinataire: '', envoi: '', envoyee_le: null, note: '', modifiee_le: '', titre: '', entreprise: '', objet: null, mail: null, lettre: null,
+  });
+  const l = [c(1, 'envoyee', '2026-12-23T00:00:00Z'), c(2, 'envoyee', '2026-12-30T00:00:00Z'), c(3, 'a_postuler'), c(4, 'refus', '2026-12-01T00:00:00Z')];
+  assert.deepEqual(grouper(l, T).map(([n, x]) => [n, x.map((y) => y.offre_id)]), [['À relancer', [1]], ['À postuler', [3]], ['Envoyée', [2]], ['Refusée', [4]]]);
+  assert.equal(aRelancer(l[3], T), false);
+});
+
+test('avant et après', () => {
+  assert.deepEqual(comparer('Bonjour,\n\nUn.\n\nDeux.', 'Bonjour,\n\nUn plus court.\n\nDeux.\n\nTrois.'), { avant: ['Un.'], apres: ['Un plus court.', 'Trois.'] });
+  assert.deepEqual(comparer('a', 'a'), { avant: [], apres: [] });
+  assert.deepEqual(comparer('', 'a'), { avant: [], apres: ['a'] });
+  assert.equal(lienMail('a+b@c.test', 'Été & co', 'x\ny?'), 'mailto:a%2Bb@c.test?subject=%C3%89t%C3%A9%20%26%20co&body=x%0D%0Ay%3F');
 });
 
 test('textes et adresses', () => {

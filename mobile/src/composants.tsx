@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
@@ -23,6 +23,7 @@ const TRACES = {
   ajouter: <><Rect x="3" y="3" width="18" height="18" rx="4" /><Path d="M12 8v8M8 12h8" /></>,
   verifier: <><Circle cx="11" cy="11" r="7" /><Path d="m16.5 16.5 4.5 4.5M11 8v3.5M11 14v.01" /></>,
   noter: <Path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z" />,
+  suivi: <><Rect x="5" y="4" width="14" height="17" rx="2" /><Path d="M9 4.5V3h6v1.5M9 13l2.2 2.2L15.5 11" /></>,
   profil: <><Circle cx="12" cy="8" r="4" /><Path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></>,
   filtres: <Path d="M4 7h16M7 12h10M10 17h4" />,
   actualiser: <Path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" />,
@@ -110,6 +111,29 @@ export function Champ({ label, aide, style, ...reste }: TextInputProps & { label
         style={[s.champ, { color: c.encre, backgroundColor: c.surface, borderColor: focus ? c.violet : c.trait }, style]}
       />
       {aide && <Texte taille={14} couleur="doux">{aide}</Texte>}
+    </View>
+  );
+}
+
+export function Choix<T>({ titre, valeurs, valeur, onChange }: { titre: string; valeurs: [NoInfer<T>, string][]; valeur: T; onChange: (v: T) => void }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Texte taille={14} couleur="doux">{titre}</Texte>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        {valeurs.map(([v, t]) => <Bouton key={t} titre={t} choisi={v === valeur} onPress={() => onChange(v)} />)}
+      </View>
+    </View>
+  );
+}
+
+export const Titre = ({ children }: { children: string }) => <Texte fort taille={19} accessibilityRole="header">{children}</Texte>;
+
+export function Interrupteur({ label, valeur, onChange }: { label: string; valeur: boolean; onChange: (v: boolean) => void }) {
+  const c = useCouleurs();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 }}>
+      <Texte style={{ flex: 1 }}>{label}</Texte>
+      <Switch accessibilityLabel={label} value={valeur} onValueChange={onChange} trackColor={{ true: c.violet, false: c.trait }} thumbColor="#fffaf8" {...{ activeThumbColor: '#fffaf8' }} />
     </View>
   );
 }
