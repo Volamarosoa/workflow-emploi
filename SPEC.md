@@ -1,6 +1,6 @@
 # Workflow Emploi : spécification v0.3
 
-Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres ; étape 2 codée, à essayer sur le téléphone ; étape 3 codée, à essayer avec une vraie clé Claude et un vrai compte Gmail. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
+Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres ; étape 2 codée, à essayer sur le téléphone ; étape 3 codée, à essayer avec une vraie clé Claude et un vrai compte Gmail ; étape 4 codée, à essayer avec de vraies alertes et sur le téléphone. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
 
 ## 1. Objectif
 
@@ -25,7 +25,7 @@ J'ai interrogé les sources marquées « testé » le 24 décembre 2026.
 | Himalayas | Télétravail mondial, filtre par pays (dont Madagascar) | Testé : API publique | Oui | Oui | V1 |
 | Jobicy | Télétravail | Testé : API publique | Oui | Oui | V1 |
 | Remotive, Remote OK | Télétravail | Testé : API publiques | Oui | Non | V1 |
-| France Travail | France | API officielle, compte développeur à créer | Oui | À vérifier | V1 |
+| France Travail | France | **API interdite pour cet usage** : elle exclut la « recherche d'emploi personnelle » et le « tableau de bord privé ». Alertes mail ou partage | Selon le mail | Rarement | V1, par mail |
 | Alertes LinkedIn, Indeed, etc. | Ce que tu configures dans ces sites | Lecture des mails d'alerte dans ton Gmail | Selon le mail | Rarement | V1 |
 | Partage manuel | N'importe quelle offre | Bouton « Partager » du téléphone vers l'application | Selon l'offre | Selon l'offre | V1 |
 | JSearch (Google for Jobs) | Agrège notamment LinkedIn, Indeed, Glassdoor | API tierce, environ 200 requêtes gratuites par mois, à confirmer | À vérifier | À vérifier | V2 |
@@ -178,7 +178,7 @@ L'application ne lit que les expéditeurs que tu choisis (LinkedIn, Indeed, etc.
 | Backend | **Python, FastAPI** | Un seul langage pour l'API, la collecte et le ML ; proche de Flask, que tu connais |
 | Base du serveur | **SQLite** (un fichier) | Une seule personne, quelques milliers d'offres : rien à installer ni à administrer |
 | Base du téléphone | **SQLite** (copie locale) | Offres et brouillons consultables hors connexion |
-| Tâches planifiées | **Worker Python + cron** | Suffisant pour deux collectes par jour |
+| Tâches planifiées | **Le serveur lui-même** | Deux collectes par jour tant qu'il tourne, sans rien installer |
 | ML | **scikit-learn, modèle d'embeddings multilingue local** | Gratuit à l'usage, sans GPU |
 | IA | **API Claude, SDK Python officiel** | Sorties structurées, chat en continu |
 | Hébergement | **Ton PC** en V1, petit serveur en V2 | Gratuit au départ ; le connecteur Claude de la V2 demande une adresse HTTPS publique |
@@ -198,7 +198,7 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
                                    └──> Gmail      │
               Worker : collecte → doublons → score ┘
                  ▲
-   Himalayas, Jobicy, Remotive, Remote OK, France Travail, alertes mail, ajout manuel
+   Himalayas, Jobicy, Remotive, Remote OK, alertes mail, partage, ajout manuel
 ```
 
 **Fonctionnement de SQLite**
@@ -217,8 +217,9 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 
 Dans l'application, le profil s'ouvre par l'icône en haut à droite de chaque onglet.
 
-**Charte graphique** : celle du portfolio. Fond porcelaine, encre prune, rose ancien pour les mots mis en valeur et les
-atouts, violet pour les actions et les liens ; DM Sans partout, sans italique (demande de lisibilité) ; thèmes clair et sombre.
+**Charte graphique** : celle du portfolio. Fond blanc, encre prune et violet pour tout ce qui est mis en valeur, les
+actions et les liens ; rose pour les seuls avertissements ; DM Sans partout, sans italique (demande de lisibilité). Fond blanc même
+quand le téléphone est en thème sombre.
 
 ## 10. Données principales
 
@@ -255,7 +256,7 @@ L'étape 1 passe en premier parce que c'est le vrai risque : si le tri n'est pas
 ## 14. Points à vérifier avant de coder
 
 - Asako : ses [conditions d'utilisation](https://www.asako.mg/conditions-utilisation) interdisent « l'accès au site […] au moyen d'un robot, d'un script ». Demander un accord écrit avant toute collecte automatique.
-- France Travail : contrat de licence, échéance et filtre de date.
+- France Travail : vérifié le 24 décembre 2026, ses [conditions](https://francetravail.io/produits-partages/catalogue/offres-emploi) excluent l'usage personnel.
 - JSearch et Adzuna : quotas et champs réels.
 - Durée des autorisations Gmail en mode « Personal ».
 

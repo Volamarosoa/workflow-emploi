@@ -8,7 +8,8 @@ Depuis ce dossier, dans PowerShell :
 .venv\Scripts\python -m emploi collecter   # récupère les offres (un peu plus d'une minute)
 .venv\Scripts\python -m emploi noter       # recalcule les scores après une modification de profil.json
 .venv\Scripts\python -m emploi cle        # enregistre ta clé Claude (saisie masquée)
-.venv\Scripts\python -m emploi gmail client.json   # connecte Gmail
+.venv\Scripts\python -m emploi gmail client.json   # connecte Gmail (ajouter --alertes pour lire les alertes)
+.venv\Scripts\python -m emploi alertes    # montre les offres comprises dans les alertes, sans rien enregistrer
 .venv\Scripts\python -m pytest -q          # tests
 ```
 
@@ -34,11 +35,13 @@ Sans clé, l'application copie la demande à coller dans l'application Claude, p
 **Gmail.** À faire une fois, avec le compte Google qui enverra les candidatures :
 
 1. Dans la [console Google Cloud](https://console.cloud.google.com), créer un projet et activer l'API Gmail.
-2. Configurer l'écran de consentement. Un projet en mode « Testing » oblige à reconnecter Gmail tous les 7 jours.
+2. Configurer l'écran de consentement. Pour un usage personnel, Google propose le [mode « Personal »](https://support.google.com/cloud/answer/13464323) :
+   réservé à ton compte et sans vérification, mais définitif pour ce projet. Un projet en mode « Testing » oblige à
+   reconnecter Gmail tous les 7 jours.
 3. Créer un identifiant OAuth de type « Application de bureau » et télécharger son fichier JSON.
 4. Lancer `python -m emploi gmail chemin\vers\le\fichier.json`, puis accepter dans la page Google.
 
-L'autorisation demandée permet d'envoyer, pas de lire la boîte. La clé et l'accès Gmail sont gardés par le Gestionnaire
+Sans l'option `--alertes`, l'autorisation permet d'envoyer, pas de lire la boîte. La clé et l'accès Gmail sont gardés par le Gestionnaire
 d'identification de Windows, jamais dans un fichier ; `python -m emploi cle --supprimer` et
 `python -m emploi gmail --supprimer` les effacent.
 
@@ -47,3 +50,21 @@ partir une seconde fois. Si Gmail ne répond pas, l'application demande de véri
 compétences absents du CV joint, du profil et de l'annonce sont signalés, comme les phrases sans preuve lors de la relecture.
 
 La lettre en PDF se consulte sur le PC : `http://localhost:8010/api/candidatures/NUMERO/lettre.pdf`.
+
+## Alertes mail
+
+LinkedIn et Indeed interdisent la collecte automatique, et l'API de France Travail exclut la recherche d'emploi
+personnelle. Leurs offres passent donc par les alertes que tu crées toi-même sur ces sites, envoyées à ton adresse Gmail.
+
+1. Créer les alertes sur chaque site, en choisissant l'envoi par mail.
+2. Connecter Gmail avec la lecture : `python -m emploi gmail client.json --alertes`.
+3. Contrôler avec `python -m emploi alertes`.
+
+Google n'a pas d'autorisation limitée à certains expéditeurs : celle-ci permet techniquement de lire toute la boîte.
+L'application, elle, ne demande que les mails des adresses d'alerte de LinkedIn, d'Indeed et de France Travail, sur
+8 jours. Elle n'ouvre aucun lien et ne garde que le poste, l'entreprise, le lieu et l'adresse de l'annonce.
+
+Le mail ne contient pas l'annonce : l'offre arrive dans « À vérifier », sans score, jusqu'à ce que tu colles son texte.
+Sans cela, elle disparaît après 3 semaines.
+
+Tant que le serveur tourne, il cherche de nouvelles offres deux fois par jour.
