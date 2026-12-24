@@ -1,6 +1,6 @@
 # Workflow Emploi : spécification v0.3
 
-Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
+Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres ; étape 2 codée, à essayer sur le téléphone. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
 
 ## 1. Objectif
 
@@ -214,6 +214,8 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 4. **Atelier** : mail et lettre, chat, versions, envoi.
 5. **Suivi** : candidatures par état.
 6. **Profil** : documents, cibles, sources, comptes connectés, suppression des données.
+
+Dans l'application, le profil s'ouvre par l'icône en haut à droite de chaque onglet.
 
 **Charte graphique** : celle du portfolio. Fond porcelaine, encre prune, rose ancien pour les mots mis en valeur et les
 atouts, violet pour les actions et les liens ; DM Sans partout, sans italique (demande de lisibilité) ; thèmes clair et sombre.

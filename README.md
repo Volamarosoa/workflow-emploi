@@ -6,7 +6,7 @@ les note selon un profil, explique les atouts et les manques, puis aidera à pr�
 | Partie | État | Technologies |
 |---|---|---|
 | [`serveur/`](serveur/README.md) : collecte, score, API, page de contrôle | Fonctionne | Python, FastAPI, SQLite |
-| Application mobile | À venir | Expo, React Native, TypeScript |
+| [`mobile/`](mobile/README.md) : profil, listes, fiche d'offre, copie hors connexion | Testée dans le navigateur, pas encore sur un téléphone | Expo, React Native, TypeScript, SQLite |
 | Mail, lettre et chat | À venir | API Claude |
 
 Le détail des choix et des étapes est dans [SPEC.md](SPEC.md).
