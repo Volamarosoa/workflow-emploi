@@ -41,6 +41,7 @@ def test_api(tmp_path, monkeypatch):
     assert c.post("/api/offres/999/retour", json={"pertinente": True}).status_code == 404
     assert c.post("/api/offres", json={"titre": "X", "entreprise": "", "url": "javascript:alert(1)", "texte": ""}).status_code == 422
     assert c.get("/api/etat", headers={"Host": "pirate.test"}).status_code == 400
+    assert c.get("/api/etat").json()["compteurs"] == {"expirent": 0, "a_verifier": 1, "a_noter": 0}
     assert c.get("/").status_code == 200
     assert c.get("/polices/DMSans_400Regular.ttf").status_code == 200
 

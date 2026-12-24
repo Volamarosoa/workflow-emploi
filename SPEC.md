@@ -209,7 +209,7 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 ## 9. Écrans
 
 1. **Inscription** : Google → documents → vérification du profil → cibles et préférences.
-2. **Offres** : onglets Nouvelles, Expirent bientôt, À vérifier.
+2. **Offres** : menu fixe en bas (Offres, Expirent, Ajouter, À vérifier, À noter), avec icônes et compteurs.
 3. **Fiche** : score, atouts, manques, annonce, bouton « Préparer ma candidature ».
 4. **Atelier** : mail et lettre, chat, versions, envoi.
 5. **Suivi** : candidatures par état.

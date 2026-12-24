@@ -80,10 +80,13 @@ def offres(liste: Liste = "nouvelles"):
 
 
 @app.get("/api/etat")
-def etat():
+def etat(minimum: int = 50):
     with closing(base.ouvrir()) as cx:
+        # Pastilles du menu : ce qui attend une action.
+        compteurs = {l: sum(o["score"]["total"] >= minimum for o in lister(cx, l)) for l in ("expirent", "a_verifier")}
+        compteurs["a_noter"] = sum(o["pertinente"] is None for o in lister(cx, "a_noter"))
         sources = cx.execute("SELECT source, max(faite_le) AS faite_le, recues, erreur FROM collecte GROUP BY source")
-        return {"sources": [dict(s) for s in sources], "mesure": mesurer(cx), "en_cours": verrou.locked()}
+        return {"sources": [dict(s) for s in sources], "mesure": mesurer(cx), "compteurs": compteurs, "en_cours": verrou.locked()}
 
 
 class Retour(BaseModel):
