@@ -1,6 +1,8 @@
-# Workflow Emploi : spécification v0.3
+# Workflow Emploi : spécification v0.4
 
 Date : 24 décembre 2026. Statut : étape 1 codée, objectif atteint sur les 10 premières offres (12 notées sur 50) ; étape 2 codée, à essayer sur le téléphone ; étape 3 codée, à essayer avec une vraie clé Claude et un vrai compte Gmail ; étape 4 codée, à essayer avec de vraies alertes et sur le téléphone. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
+
+**Changement du 24 décembre 2026 : l'application fonctionne sans PC.** Le téléphone cherche les offres, calcule les scores et garde toutes les données ; l'application s'installe avec un APK. Les textes passent par ton application Claude, par copier-coller, et les mails par ton application mail. Restent sur le serveur, devenu facultatif : l'envoi direct par Gmail, la lecture des alertes mail et la relecture par l'API Claude. Ces points remplacent ce que disent les sections 6, 7, 8 et 11 pour la V1.
 
 ## 1. Objectif
 
@@ -189,7 +191,7 @@ L'application ne lit que les expéditeurs que tu choisis (LinkedIn, Indeed, etc.
 **Alternatives écartées**
 - *Flutter* : parfaitement capable et compatible avec SQLite. Il demande d'apprendre Dart et d'installer Flutter et les outils Android, absents du PC au 24 décembre 2026. À choisir si apprendre Flutter est un objectif en soi ; le serveur et la base ne changeraient pas.
 - *PostgreSQL + pgvector* : utile seulement avec plusieurs utilisateurs. La similarité se calcule en Python (NumPy) pour ce volume.
-- *Tout dans le téléphone, sans serveur* : la clé API serait stockée dans l'application, la collecte en arrière-plan serait peu fiable et le ML en Python impossible.
+- *Tout dans le téléphone, sans serveur* : d'abord écarté, puis retenu le 24 décembre 2026. Sans clé API dans l'application ; en contrepartie, Android choisit le moment des recherches en arrière-plan, et le ML demandera un autre outil que Python.
 - *NestJS pour l'API* : tu le connais, mais il faudrait un second service Python pour le ML.
 - *Airflow et dbt dès la V1* : trop lourds pour ce volume. En revanche, une V3 avec Airflow et dbt sur l'historique des offres ferait un bon projet de portfolio Data Engineer.
 
@@ -251,7 +253,7 @@ L'étape 1 passe en premier parce que c'est le vrai risque : si le tri n'est pas
 1. **Utilisateurs** : décidé, usage personnel uniquement.
    **Base de données** : décidé, SQLite.
    **Mobile** : décidé, Expo.
-2. **Téléphone** : Android (proposé) ou iPhone ?
+2. **Téléphone** : décidé, Android.
 3. **Lieux** : Madagascar et télétravail (proposé), ou aussi un déménagement en France ?
 4. **Clé API Claude** : d'accord pour un paiement à l'usage, avec un plafond mensuel ?
 

@@ -1,21 +1,24 @@
 # Serveur : collecte, score et API
 
+L'application mobile fonctionne sans ce serveur depuis le 24 décembre 2026. Il reste utile pour exporter ses données, régler
+le score sur le PC et reprendre plus tard l'envoi par Gmail, la lecture des alertes ou le ML. Ses données et celles du
+téléphone ne se synchronisent plus. Une règle de score modifiée ici doit l'être aussi dans `mobile/src/local/`.
+
 Depuis ce dossier, dans PowerShell :
 
 ```powershell
 .venv\Scripts\python -m emploi servir      # page de contrôle : http://localhost:8010
-.venv\Scripts\python -m emploi servir --telephone   # ouvre l'accès au téléphone, avec un code
 .venv\Scripts\python -m emploi collecter   # récupère les offres (un peu plus d'une minute)
 .venv\Scripts\python -m emploi noter       # recalcule les scores après une modification de profil.json
 .venv\Scripts\python -m emploi cle        # enregistre ta clé Claude (saisie masquée)
 .venv\Scripts\python -m emploi gmail client.json   # connecte Gmail (ajouter --alertes pour lire les alertes)
 .venv\Scripts\python -m emploi alertes    # montre les offres comprises dans les alertes, sans rien enregistrer
+.venv\Scripts\python -m emploi sauvegarde  # crée le fichier à importer dans l'application
 .venv\Scripts\python -m pytest -q          # tests
 ```
 
 - `profil.json` : ton profil et les preuves de chaque compétence, hors du dépôt. Sans lui, `profil.exemple.json` est utilisé.
 - `donnees/emploi.db` : la base SQLite. Pour la sauvegarder, copier ce fichier quand le serveur est arrêté.
-- `donnees/code.txt` : le code d'accès du téléphone. Supprimer ce fichier pour en changer.
 - `donnees/profils/` : anciennes versions du profil, gardées à chaque modification depuis l'application.
 - `profil.json` contient aussi `identite` (signature des mails et des lettres) et `dossier_cv` (dossier des CV, relatif à
   `serveur/`). Le CV joint est toujours le fichier de ce dossier : le remplacer suffit pour envoyer le nouveau.
