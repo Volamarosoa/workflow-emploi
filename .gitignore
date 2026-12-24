@@ -1,0 +1,11 @@
+# Données personnelles : jamais dans le dépôt public
+serveur/profil.json
+serveur/donnees/
+.env
+
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.expo/
+dist/
