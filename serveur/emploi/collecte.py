@@ -1,7 +1,7 @@
 """Interroge les sources en parallèle, puis enregistre et note les offres."""
 from concurrent.futures import ThreadPoolExecutor
 
-from . import base, score, sources
+from . import alertes, base, score, sources
 
 
 def renoter(cx) -> int:
@@ -22,7 +22,7 @@ def _essayer(fonction):
 
 
 def collecter(cx, choix=None) -> dict:
-    choix = choix or sources.SOURCES
+    choix = choix or {**sources.SOURCES, **alertes.sources()}
     with ThreadPoolExecutor(len(choix)) as pool:
         resultats = dict(zip(choix, pool.map(_essayer, choix.values())))
     bilan = {}

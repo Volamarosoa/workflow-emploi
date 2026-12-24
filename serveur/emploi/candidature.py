@@ -46,7 +46,7 @@ def _controles(o: dict, profil: dict, v: dict) -> list[str]:
 
 
 def services(cx) -> dict:
-    return {"claude": redaction.cle_presente(), "gmail": gmail.compte(),
+    return {"claude": redaction.cle_presente(), "gmail": gmail.compte(), "alertes": gmail.lecture_permise(),
             "depense": round(redaction.depense_du_mois(cx), 2), "plafond": redaction.PLAFOND_MENSUEL}
 
 

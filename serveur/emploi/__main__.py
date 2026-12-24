@@ -1,4 +1,4 @@
-"""python -m emploi collecter | noter | servir [--telephone] | cle [--supprimer] | gmail <fichier.json> [--supprimer]"""
+"""python -m emploi collecter | noter | servir [--telephone] | cle [--supprimer] | gmail <fichier.json> [--alertes] [--supprimer] | alertes"""
 import sys
 from contextlib import closing
 
@@ -21,6 +21,8 @@ elif commande == "servir":
     telephone = "--telephone" in sys.argv
     if telephone:
         print(f"\n  Adresse à saisir dans l'application : {acces.adresse_locale()}:8010\n  Code : {acces.code_acces()}\n", flush=True)
+    from . import api
+    threading.Thread(target=api.collecter_regulierement, daemon=True).start()
     uvicorn.run("emploi.api:app", host="0.0.0.0" if telephone else "127.0.0.1", port=8010)
 elif commande in ("cle", "gmail") and "--supprimer" in sys.argv:
     from . import coffre
@@ -37,8 +39,17 @@ elif commande == "cle":
 elif commande == "gmail" and len(sys.argv) > 2:
     from . import gmail
     try:
-        print("Gmail connecté :", gmail.connecter(sys.argv[2]))
+        print("Gmail connecté :", gmail.connecter(sys.argv[2], "--alertes" in sys.argv))
     except (gmail.EnvoiRefuse, OSError, ValueError) as e:
         sys.exit(str(e))
+elif commande == "alertes":
+    # Contrôle : montre ce qui est compris dans tes mails, sans rien enregistrer.
+    from . import alertes, gmail
+    if not gmail.lecture_permise():
+        sys.exit("La lecture des alertes n'est pas autorisée : python -m emploi gmail <fichier.json> --alertes")
+    offres, lus, rates = alertes.lire_boite()
+    print(f"{lus} mails lus, {len(offres)} offres reconnues, {rates} mails non compris")
+    for o in offres:
+        print(f"- {o['source']} : {o['titre']} | {o['entreprise']} | {o['lieu'] or 'lieu absent'}")
 else:
     sys.exit(__doc__)

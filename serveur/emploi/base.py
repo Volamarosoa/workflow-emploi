@@ -153,6 +153,17 @@ def enregistrer(cx: sqlite3.Connection, o: dict) -> int:
     return offre_id
 
 
+def completer(cx: sqlite3.Connection, offre_id: int, o: dict) -> bool:
+    """Ajoute l'annonce à une offre reçue par mail. La clé ne change pas : le prochain mail retrouvera l'offre."""
+    v = {c: iso(o[c]) if c in ("publiee_le", "fin_annonce", "date_limite") else o[c]
+         for c in ("titre", "entreprise", "description", "lieu", "publiee_le", "fin_annonce", "date_limite")}
+    return cx.execute("""
+        UPDATE offre SET titre = :titre, entreprise = :entreprise, description = :description, lieu = :lieu,
+            publiee_le = COALESCE(:publiee_le, publiee_le), fin_annonce = COALESCE(:fin_annonce, fin_annonce),
+            date_limite = COALESCE(:date_limite, date_limite)
+        WHERE id = :id""", {**v, "id": offre_id}).rowcount == 1
+
+
 def enregistrer_score(cx: sqlite3.Connection, offre_id: int, s: dict) -> None:
     cx.execute("INSERT OR REPLACE INTO score VALUES (?, ?, ?, ?)",
                (offre_id, s["total"], s["cible"], json.dumps(s, ensure_ascii=False)))

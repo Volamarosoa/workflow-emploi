@@ -1,6 +1,7 @@
 """API de l'application Expo, et page de contrôle du tri."""
 import json
 import threading
+import time
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -41,10 +42,14 @@ def lister(cx, liste: str, jours: int = 7) -> list[dict]:
     """Offres ouvertes à Madagascar et non expirées, de la meilleure à la moins bonne."""
     t = base.maintenant()
     maintenant, debut, fin = base.iso(t), base.iso(t - timedelta(days=jours)), base.iso(t + timedelta(days=jours))
+    # Une offre reçue par mail n'a pas de date de fin : sans annonce collée, elle disparaît après 3 semaines.
+    ancienne = base.iso(t - timedelta(days=21))
     condition = {
         "nouvelles": "publiee_le >= :debut",
         "expirent": "echeance <= :fin",
         "a_verifier": "(publiee_le IS NULL OR eligible = 'inconnu')",
+        # Sans le texte de l'annonce, il n'y a rien à juger.
+        "a_noter": "description != ''",
     }.get(liste, "1")
     lignes = cx.execute(f"""
         SELECT * FROM (
@@ -53,9 +58,9 @@ def lister(cx, liste: str, jours: int = 7) -> list[dict]:
                         ELSE date_limite END AS echeance
             FROM offre o JOIN score s ON s.offre_id = o.id LEFT JOIN retour r ON r.offre_id = o.id
             WHERE eligible != 'non')
-        WHERE (echeance IS NULL OR echeance >= :maintenant) AND {condition}
+        WHERE (echeance IS NULL OR echeance >= :maintenant) AND (description != '' OR vue_le >= :ancienne) AND {condition}
         ORDER BY total DESC, publiee_le DESC, id""",
-        {"maintenant": maintenant, "debut": debut, "fin": fin}).fetchall()
+        {"maintenant": maintenant, "debut": debut, "fin": fin, "ancienne": ancienne}).fetchall()
     if liste == "a_noter":
         # 30 offres du haut, et 20 réparties dans le reste pour repérer les bonnes offres mal classées.
         reste = lignes[30:]
@@ -134,6 +139,7 @@ def retour(offre_id: int, r: Retour):
 
 
 class AjoutManuel(BaseModel):
+    offre_id: int | None = None  # Offre reçue par mail, à compléter avec son annonce.
     titre: str = Field(min_length=2, max_length=200)
     entreprise: str = Field(min_length=1, max_length=200)
     texte: str = Field(min_length=30, max_length=50_000)
@@ -147,15 +153,32 @@ class AjoutManuel(BaseModel):
 def ajouter(a: AjoutManuel):
     texte = html_vers_texte(a.texte)
     with closing(base.ouvrir()) as cx:
-        offre_id = base.enregistrer(cx, {
-            "source": "Ajout manuel", "url": str(a.url), "titre": a.titre.strip(), "entreprise": a.entreprise.strip(),
-            "description": texte, "lieu": a.lieu, "eligible": "oui", "publiee_le": a.publiee_le,
-            "fin_annonce": a.fin_annonce, "date_limite": date_limite(texte)})
+        o = {"source": "Ajout manuel", "url": str(a.url), "titre": a.titre.strip(), "entreprise": a.entreprise.strip(),
+             "description": texte, "lieu": a.lieu, "eligible": "oui", "publiee_le": a.publiee_le,
+             "fin_annonce": a.fin_annonce, "date_limite": date_limite(texte)}
+        offre_id = a.offre_id or base.enregistrer(cx, o)
+        if a.offre_id and not base.completer(cx, a.offre_id, o):
+            raise HTTPException(404, "Offre introuvable")
         o = dict(cx.execute("SELECT * FROM offre WHERE id = ?", (offre_id,)).fetchone())
         s = score.noter(o, score.charger_profil())
         base.enregistrer_score(cx, offre_id, s)
         cx.commit()
         return {"id": offre_id, "score": s}
+
+
+def a_collecter(cx, heures: int = 12) -> bool:
+    derniere = cx.execute("SELECT max(faite_le) FROM collecte").fetchone()[0]
+    return not derniere or derniere < base.iso(base.maintenant() - timedelta(hours=heures))
+
+
+def collecter_regulierement():
+    """Tant que le serveur tourne, deux recherches par jour : le téléphone peut alors signaler les nouveautés."""
+    while True:
+        with closing(base.ouvrir()) as cx:
+            besoin = a_collecter(cx)
+        if besoin and verrou.acquire(blocking=False):
+            en_arriere_plan(collecte.collecter)
+        time.sleep(1800)
 
 
 class Actualiser(BaseModel):

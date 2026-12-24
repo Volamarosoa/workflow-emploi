@@ -149,7 +149,7 @@ def test_suivi(banc):
         cx.commit()
     s = banc.api.get("/api/synchro").json()
     assert s["offres"] == [] and s["candidatures"][0]["titre"] == "Data Engineer"
-    assert s["services"] == {"claude": False, "gmail": None, "depense": 0, "plafond": redaction.PLAFOND_MENSUEL}
+    assert s["services"] == {"claude": False, "gmail": None, "alertes": False, "depense": 0, "plafond": redaction.PLAFOND_MENSUEL}
     suivre(etat="a_postuler")
     assert banc.api.delete(f"/api/candidatures/{banc.id}").status_code == 200
     assert banc.lire()["candidature"] is None
