@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Bandeau, Bouton, BoutonIcone, Carte, Etiquette, Texte } from './composants';
+import { Bandeau, Bouton, BoutonIcone, Carte, Choix, Etiquette, Texte } from './composants';
 import { useDonnees, useListe } from './donnees';
 import { contrat, echeance, ilYA, jour, lieu, pluriel } from './format';
 import { LARGEUR, useCouleurs } from './theme';
@@ -59,17 +59,6 @@ function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
   );
 }
 
-function Choix<T>({ titre, valeurs, valeur, onChange }: { titre: string; valeurs: [T, string][]; valeur: T; onChange: (v: T) => void }) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Texte taille={14} couleur="doux">{titre}</Texte>
-      <View style={[s.ligne, { flexWrap: 'wrap' }]}>
-        {valeurs.map(([v, t]) => <Bouton key={t} titre={t} choisi={v === valeur} onPress={() => onChange(v)} />)}
-      </View>
-    </View>
-  );
-}
-
 function PanneauFiltres() {
   const { filtres, setFiltres, synchro } = useDonnees();
   const cibles = synchro?.profil.cibles.filter((c) => c.active).map((c): [string | null, string] => [c.nom, c.nom]) ?? [];
@@ -99,6 +88,7 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
   const [ouvert, setOuvert] = useState(false);
   const liste = imposee ?? periode;
   const { visibles, masquees } = useListe(liste);
+  const aVerifier = useListe('a_verifier').visibles.length;
   const aNoter = liste === 'a_noter';
   const notees = visibles.filter((o) => o.pertinente !== null).length;
   const compte = aNoter ? `${pluriel(notees, 'offre')} ${notees > 1 ? 'notées' : 'notée'} sur ${visibles.length}` : pluriel(visibles.length, 'offre') + (masquees ? `, ${masquees} hors filtres` : '');
@@ -119,8 +109,9 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
           {synchro && !synchro.profil.personnel && <Bandeau>Le PC utilise le profil d'exemple : les scores ne sont pas les tiens.</Bandeau>}
           {!imposee && (
             <View style={s.ligne}>
-              <Bouton titre="7 derniers jours" choisi={liste === 'nouvelles'} onPress={() => setPeriode('nouvelles')} style={{ flex: 1 }} />
-              <Bouton titre="Toutes" choisi={liste === 'toutes'} onPress={() => setPeriode('toutes')} style={{ flex: 1 }} />
+              <Bouton titre="7 jours" choisi={liste === 'nouvelles'} onPress={() => setPeriode('nouvelles')} style={s.part} />
+              <Bouton titre="Toutes" choisi={liste === 'toutes'} onPress={() => setPeriode('toutes')} style={s.part} />
+              <Bouton titre={`À vérifier${aVerifier ? ` (${aVerifier})` : ''}`} choisi={liste === 'a_verifier'} onPress={() => setPeriode('a_verifier')} style={s.part} />
             </View>
           )}
           {aNoter && <Texte taille={15} couleur="doux">Dis si chaque offre te convient : tes réponses servent à mesurer et à améliorer le tri.</Texte>}
@@ -144,5 +135,6 @@ const s = StyleSheet.create({
   page: { padding: 16, paddingBottom: 32, gap: 14, width: '100%', maxWidth: LARGEUR, alignSelf: 'center' },
   entete: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  part: { flexGrow: 1, paddingHorizontal: 8 },
   tete: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
 });

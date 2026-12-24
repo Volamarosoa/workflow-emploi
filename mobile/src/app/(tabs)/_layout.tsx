@@ -2,14 +2,15 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icone } from '@/composants';
-import { useListe } from '@/donnees';
+import { useDonnees, useListe } from '@/donnees';
+import { aRelancer } from '@/format';
 import { POLICE, useCouleurs } from '@/theme';
 
 export default function Onglets() {
   const c = useCouleurs();
   const { bottom } = useSafeAreaInsets();
   const expirent = useListe('expirent').visibles.length;
-  const aVerifier = useListe('a_verifier').visibles.length;
+  const relances = useDonnees().synchro?.candidatures.filter((x) => aRelancer(x)).length;
   const aNoter = useListe('a_noter').visibles.filter((o) => o.pertinente === null).length;
   const onglet = (title: string, icone: Parameters<typeof Icone>[0]['nom'], nombre = 0) => ({
     title,
@@ -31,7 +32,7 @@ export default function Onglets() {
       <Tabs.Screen name="index" options={onglet('Offres', 'offres')} />
       <Tabs.Screen name="expirent" options={onglet('Expirent', 'expirent', expirent)} />
       <Tabs.Screen name="ajouter" options={onglet('Ajouter', 'ajouter')} />
-      <Tabs.Screen name="a-verifier" options={onglet('À vérifier', 'verifier', aVerifier)} />
+      <Tabs.Screen name="suivi" options={onglet('Suivi', 'suivi', relances)} />
       <Tabs.Screen name="a-noter" options={onglet('À noter', 'noter', aNoter)} />
     </Tabs>
   );
