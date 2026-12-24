@@ -10,3 +10,8 @@ from emploi import texte
 def test_date_limite(t, attendu):
     d = texte.date_limite(t)
     assert (d.date().isoformat() if d else None) == attendu
+
+
+def test_caracteres_abimes():
+    assert texte.html_vers_texte("Weâ\x80\x99re \ufeffhiring") == "We\u2019re hiring"
+    assert texte.html_vers_texte("Développeur · été") == "Développeur · été"

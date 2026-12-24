@@ -37,3 +37,20 @@ def test_mots_voisins():
     assert reperer("JavaScript") == {"JavaScript"}
     assert "SQL" not in reperer("NoSQL") and "Go" not in reperer("go to market")
     assert "React" not in reperer("React Native") and "C# / .NET" in reperer("C#, ASP.NET")
+
+
+def test_fausses_offres():
+    base_ = offre()["description"]
+    ia = score.noter(offre(description=base_ + "\nYou will review model-generated code. Experts are paid per accepted task."), PROFIL)
+    assert ia["total"] <= 45 and "entraîner une IA" in ia["alertes"][0]
+    assert score.noter(offre(description=base_ + "\nSome tasks may require payment."), PROFIL)["total"] <= 20
+    # Un vrai poste dans l'IA n'est pas une mission à la tâche.
+    assert score.noter(offre(description=base_ + "\nWe use AI tools and deploy AI models every day."), PROFIL)["total"] >= 80
+
+
+def test_technologie_du_titre_et_secteur():
+    django = score.noter(offre(titre="Django Full Stack Developer"), PROFIL)["detail"]["competences"]
+    react = score.noter(offre(titre="React Full Stack Developer"), PROFIL)["detail"]["competences"]
+    assert django < react
+    s = score.noter(offre(description=offre()["description"] + "\nSignificant experience in the trucking industry."), PROFIL)
+    assert s["total"] <= 60 and s["alertes"][-1].endswith("trucking")

@@ -25,6 +25,9 @@ def normaliser(t: str) -> str:
 def html_vers_texte(t: str) -> str:
     """Garde les retours à la ligne : ils servent à repérer les rubriques."""
     t = html.unescape(t or "")
+    if "â\x80" in t:  # UTF-8 relu en Latin-1 par la source : « Weâ\x80\x99re »
+        t = re.sub(r"[\x80-\xff]{2,}", lambda m: m.group(0).encode("latin-1").decode("utf-8", "ignore"), t)
+    t = re.sub(r"[\u200b-\u200d\ufeff]", "", t)
     t = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", t)
     t = re.sub(r"(?i)<br\s*/?>|</?(p|li|ul|ol|div|h[1-6]|tr)\b[^>]*>", "\n", t)
     t = html.unescape(re.sub(r"<[^>]+>", " ", t))

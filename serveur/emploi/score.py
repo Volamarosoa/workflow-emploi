@@ -25,6 +25,13 @@ RESTRICTION = re.compile(
 
 
 TITRE_RESTREINT = re.compile(r"(?i)(?<!non-)(?<!non )\b(US|USA|UK|EU|Europe|LATAM|Canada|India|Philippines|Brazil)\b")
+# Des missions d'entraînement d'IA payées à la tâche se présentent comme des postes de développement.
+TACHE_IA = re.compile(
+    r"(?i)\bpaid per (?:accepted )?task|\$\s?\d+ per (?:accepted )?task|time per task|output-based|"
+    r"(?:contribute to|support|focused on) (?:an? |our )?ai training|ai training (?:and data annotation|data quality|experience is not|workflows)|"
+    r"(?:review|evaluate) model-generated|ai trainer")
+PAIEMENT = re.compile(r"(?i)(?:may |will |must )?(?:require (?:a )?(?:payment|deposit)|pay a (?:registration|training) fee|frais (?:de dossier|d'inscription))")
+SECTEUR = re.compile(r"(?i)(?:significant|extensive|proven|deep|strong|\d\+? years(?: of)?)[^.\n]{0,30} experience (?:in|within) (?:the )?([\w-]+(?: [\w-]+)?) industry")
 # Citées presque partout : elles disent peu de chose sur le métier.
 BANALES = {"Git", "Agile", "Jira", "CI/CD", "Docker", "Kubernetes", "AWS", "GCP", "Azure"}
 
@@ -73,7 +80,9 @@ def noter(o: dict, profil: dict) -> dict:
 
     # Compétences, 40 points.
     poids = {**{c: 1.0 for c in demande}, **{c: 0.4 for c in souhaite}}
-    poids = {c: p * (0.3 if c in BANALES else 1) for c, p in poids.items()}
+    # Une technologie du titre est le cœur du poste : elle compte triple.
+    dans_titre = reperer(o["titre"])
+    poids = {c: p * (0.3 if c in BANALES else 1) * (3 if c in dans_titre else 1) for c, p in poids.items()}
     valeur = {c: 1.0 if c in acquis else 0.5 if PROCHES.get(c) in acquis else 0.0 for c in poids}
     # Sous 4 compétences citées, l'annonce en dit trop peu pour donner le maximum.
     competences = 40 * sum(poids[c] * valeur[c] for c in poids) / max(sum(poids.values()), 4)
@@ -131,12 +140,25 @@ def noter(o: dict, profil: dict) -> dict:
         note_langue = 4
         alertes.append("Anglais courant demandé")
     if l not in ("fr", "en", "?"):
+        plafond = min(plafond, 40)
         alertes.append(f"Annonce rédigée dans une autre langue ({l})")
+
+    # Nature de l'offre.
+    if TACHE_IA.search(o["description"]) or TACHE_IA.search(o["titre"]):
+        plafond = min(plafond, 45)
+        alertes.insert(0, "Mission à la tâche pour entraîner une IA, pas un vrai poste")
+    if PAIEMENT.search(o["description"]):
+        plafond = min(plafond, 20)
+        alertes.insert(0, "Attention : l'annonce parle d'un paiement à faire par le candidat")
+    secteur = SECTEUR.search(o["description"])
+    if secteur and not re.search(r"(?i)software|tech|\bit\b|data", secteur.group(1)):
+        plafond = min(plafond, 60)
+        alertes.append(f"Expérience du secteur demandée : {secteur.group(1)}")
 
     detail = {"competences": competences, "missions": missions, "experience": experience, "lieu": lieu, "langue": note_langue}
     # Le métier ne correspond à aucune cible : le reste ne doit pas compenser.
     if missions < 6:
-        detail = {k: v * 0.5 for k, v in detail.items()}
+        detail = {k: v * 0.7 for k, v in detail.items()}
     detail = {k: round(v) for k, v in detail.items()}
     # Une réalisation concrète passe avant une compétence seulement citée dans un CV.
     tri = sorted(poids, key=lambda c: (-poids[c], "cité" in acquis.get(c, ""), c))

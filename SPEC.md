@@ -126,6 +126,11 @@ Règles communes :
 
 **Étape 4. ML personnalisé (V2)** : un modèle simple (régression logistique, puis LightGBM si les données le justifient) apprend de tes actions : ouvrir, garder, ignorer, postuler. Il réordonne la liste à partir d'une centaine de retours environ ; avant, il n'aurait pas assez de données.
 
+**Première évaluation provisoire** (24 décembre 2026, avis de Claude et non de l'utilisatrice, 50 offres lues sans voir
+les scores) : 7 offres pertinentes sur les 10 premières, puis 8 après ajustement. Les règles ont été ajustées sur ces mêmes
+offres, le résultat réel peut donc être un peu plus bas. 43 missions à la tâche pour entraîner des IA, présentées comme
+des postes de développement, sont maintenant signalées et plafonnées à 45.
+
 **Mesure** : tu notes 50 offres réelles « pertinente » ou « non ». Objectif : au moins 7 offres pertinentes sur les 10 premières. Chaque changement de poids ou de modèle est comparé à ce jeu.
 
 ## 6. Le chat avec Claude et ton compte
@@ -211,7 +216,7 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 6. **Profil** : documents, cibles, sources, comptes connectés, suppression des données.
 
 **Charte graphique** : celle du portfolio. Fond porcelaine, encre prune, rose ancien pour les mots mis en valeur et les
-atouts, violet pour les actions et les liens ; titres en Instrument Serif, texte en DM Sans ; thèmes clair et sombre.
+atouts, violet pour les actions et les liens ; DM Sans partout, sans italique (demande de lisibilité) ; thèmes clair et sombre.
 
 ## 10. Données principales
 
