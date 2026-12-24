@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { useAtelier } from '@/atelier';
+import { useAtelier, versSuivi } from '@/atelier';
 import { Bandeau, Bouton, Carte, Champ, Choix, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
 import { comparer, ETATS, ilYA, jour, nomEtat } from '@/format';
@@ -146,7 +146,7 @@ export default function EcranCandidature() {
     try {
       await modifier((cx) => retirer(cx, id));
       enCours.delete(id);
-      router.dismissTo('/suivi');
+      versSuivi();
     } catch (e) {
       setErreur(e instanceof Error ? e.message : String(e));
     }

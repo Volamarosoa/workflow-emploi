@@ -1,8 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { BoutonCopier, useAtelier } from '@/atelier';
+import { BoutonCopier, useAtelier, versSuivi } from '@/atelier';
 import { Bandeau, Bouton, Carte, Champ, Interrupteur, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
 import { ecrireMail, partagerPdf, type Piece } from '@/fichiers';
@@ -65,7 +65,7 @@ export default function Envoi() {
     }
   };
   const noterEnvoyee = async () => {
-    if (await agir('suivi', (cx) => changerEtat(cx, id, 'envoyee'))) router.dismissTo('/suivi');
+    if (await agir('suivi', (cx) => changerEtat(cx, id, 'envoyee'))) versSuivi();
   };
 
   if (c?.envoi === 'fait') {
@@ -73,7 +73,7 @@ export default function Envoi() {
       <PageDefilante>
         <Bandeau succes>{`Candidature envoyée${c.destinataire ? ` à ${c.destinataire}` : ''}${c.envoyee_le ? ` le ${jour(c.envoyee_le)}` : ''}.`}</Bandeau>
         {c.relance_le && <Texte>Sans réponse, une relance est conseillée à partir du {jour(c.relance_le)}.</Texte>}
-        <Bouton principal titre="Voir mon suivi" onPress={() => router.dismissTo('/suivi')} />
+        <Bouton principal titre="Voir mon suivi" onPress={versSuivi} />
       </PageDefilante>
     );
   }

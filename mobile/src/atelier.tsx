@@ -1,6 +1,6 @@
 // Ce que partagent l'écran de candidature et l'écran d'envoi.
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { Bouton } from './composants';
@@ -42,6 +42,12 @@ export function useAtelier(id: number) {
   useFocusEffect(useCallback(() => { recharger(); }, [recharger]));
 
   return { atelier, erreur, setErreur, occupe, agir, recharger };
+}
+
+/** Referme la fiche, la candidature et l'envoi, puis montre l'onglet « Suivi ». */
+export function versSuivi() {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate('/suivi');
 }
 
 export function BoutonCopier({ titre, texte }: { titre: string; texte: string }) {
