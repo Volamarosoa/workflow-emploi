@@ -1,23 +1,34 @@
-"""API locale, base de la future application Expo, et page de contrôle du tri."""
+"""API de l'application Expo, et page de contrôle du tri."""
 import json
 import threading
 from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, HttpUrl
 
-from . import base, collecte, score
+from . import acces, base, collecte, profil, score
 from .texte import date_limite, html_vers_texte
 
 app = FastAPI(title="Workflow Emploi")
-# Refuse les requêtes qu'un site web ferait passer pour locales.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+
+
+@app.middleware("http")
+async def controler_acces(request: Request, suite):
+    if not acces.autorise(request.client and request.client.host, request.url.hostname, request.headers.get("X-Code")):
+        return JSONResponse({"detail": "Code d'accès manquant ou incorrect"}, 401)
+    return await suite(request)
+
+
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+# L'aperçu web de l'application, pendant le développement. Aucun autre site n'est accepté.
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:8082"], allow_methods=["*"], allow_headers=["*"])
 DOSSIER = Path(__file__).resolve().parent.parent
 app.mount("/polices", StaticFiles(directory=DOSSIER / "polices"))
 verrou = threading.Lock()
@@ -79,18 +90,30 @@ def offres(liste: Liste = "nouvelles"):
         return lister(cx, liste)
 
 
+@app.get("/api/synchro")
+def synchro():
+    """Tout ce que le téléphone garde pour fonctionner hors connexion, en une seule réponse."""
+    with closing(base.ouvrir()) as cx:
+        listes = {l: [o["id"] for o in lister(cx, l)] for l in ("nouvelles", "expirent", "a_verifier", "a_noter")}
+        return {"faite_le": base.iso(base.maintenant()), "offres": lister(cx, "toutes"), "listes": listes,
+                "sources": lire_sources(cx), "profil": profil.pour_application(), "en_cours": verrou.locked()}
+
+
+def lire_sources(cx) -> list[dict]:
+    return [dict(s) for s in cx.execute("SELECT source, max(faite_le) AS faite_le, recues, erreur FROM collecte GROUP BY source")]
+
+
 @app.get("/api/etat")
 def etat(minimum: int = 50):
     with closing(base.ouvrir()) as cx:
         # Pastilles du menu : ce qui attend une action.
         compteurs = {l: sum(o["score"]["total"] >= minimum for o in lister(cx, l)) for l in ("expirent", "a_verifier")}
         compteurs["a_noter"] = sum(o["pertinente"] is None for o in lister(cx, "a_noter"))
-        sources = cx.execute("SELECT source, max(faite_le) AS faite_le, recues, erreur FROM collecte GROUP BY source")
-        return {"sources": [dict(s) for s in sources], "mesure": mesurer(cx), "compteurs": compteurs, "en_cours": verrou.locked()}
+        return {"sources": lire_sources(cx), "mesure": mesurer(cx), "compteurs": compteurs, "en_cours": verrou.locked()}
 
 
 class Retour(BaseModel):
-    pertinente: bool
+    pertinente: bool | None  # None retire la note.
 
 
 @app.post("/api/offres/{offre_id}/retour")
@@ -98,8 +121,11 @@ def retour(offre_id: int, r: Retour):
     with closing(base.ouvrir()) as cx:
         if not cx.execute("SELECT 1 FROM offre WHERE id = ?", (offre_id,)).fetchone():
             raise HTTPException(404, "Offre introuvable")
-        cx.execute("INSERT OR REPLACE INTO retour VALUES (?, ?, ?)",
-                   (offre_id, r.pertinente, base.iso(base.maintenant())))
+        if r.pertinente is None:
+            cx.execute("DELETE FROM retour WHERE offre_id = ?", (offre_id,))
+        else:
+            cx.execute("INSERT OR REPLACE INTO retour VALUES (?, ?, ?)",
+                       (offre_id, r.pertinente, base.iso(base.maintenant())))
         cx.commit()
         return mesurer(cx)
 
@@ -133,17 +159,44 @@ class Actualiser(BaseModel):
     pass
 
 
-@app.post("/api/collecte")
-def actualiser(_: Actualiser):
-    if not verrou.acquire(blocking=False):
-        raise HTTPException(409, "Une collecte est déjà en cours")
-
-    def travail():
+def en_arriere_plan(travail) -> dict:
+    """Lance une tâche longue. Le verrou doit déjà être pris ; il est rendu à la fin."""
+    def executer():
         try:
             with closing(base.ouvrir()) as cx:
-                collecte.collecter(cx)
+                travail(cx)
         finally:
             verrou.release()
 
-    threading.Thread(target=travail, daemon=True).start()
+    threading.Thread(target=executer, daemon=True).start()
     return {"en_cours": True}
+
+
+def prendre_verrou():
+    if not verrou.acquire(blocking=False):
+        raise HTTPException(409, "Une mise à jour des offres est déjà en cours. Réessaie dans une minute.")
+
+
+@app.post("/api/collecte")
+def actualiser(_: Actualiser):
+    prendre_verrou()
+    return en_arriere_plan(collecte.collecter)
+
+
+class Profil(BaseModel):
+    annees_experience: int = Field(ge=0, le=50)
+    competences: dict[str, Annotated[str, Field(min_length=3, max_length=300)]] = Field(min_length=1)
+    cibles: list[str]
+
+
+@app.put("/api/profil")
+def modifier_profil(p: Profil):
+    prendre_verrou()
+    try:
+        profil.modifier(p.annees_experience, p.competences, p.cibles)
+    except Exception as e:
+        verrou.release()
+        if isinstance(e, ValueError):
+            raise HTTPException(422, str(e))
+        raise
+    return en_arriere_plan(collecte.renoter)

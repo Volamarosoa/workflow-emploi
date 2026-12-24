@@ -90,6 +90,8 @@ def noter(o: dict, profil: dict) -> dict:
     # Missions, 20 points : l'intitulé d'abord, puis le vocabulaire de l'annonce.
     notes_cibles = {}
     for nom, c in profil["cibles"].items():
+        if not c.get("active", True):
+            continue
         t = 13 if _contient(titre, c["titres"]) else 6 if _contient(titre, c["titres_proches"]) else 0
         notes_cibles[nom] = t + min(7, 1.4 * len(_contient(corps, c["missions"])))
     cible = max(notes_cibles, key=notes_cibles.get)

@@ -1,8 +1,11 @@
 from datetime import timedelta
+import json
+import time
 
+import pytest
 from fastapi.testclient import TestClient
 
-from emploi import api, base, collecte
+from emploi import acces, api, base, collecte, score
 
 from outils import offre
 
@@ -29,10 +32,29 @@ def test_listes(cx):
     assert noms("toutes") == {"recente", "vieille", "urgente", "limite", "floue"}
 
 
-def test_api(tmp_path, monkeypatch):
+@pytest.fixture
+def dossier(tmp_path, monkeypatch):
+    """Base, code et profil dans un dossier jetable : les vrais fichiers ne sont jamais touchés."""
     ouvrir = base.ouvrir
     monkeypatch.setattr(base, "ouvrir", lambda: ouvrir(tmp_path / "t.db"))
-    c = TestClient(api.app)
+    monkeypatch.setattr(base, "CHEMIN", tmp_path / "donnees" / "emploi.db")
+    monkeypatch.setattr(score, "DOSSIER", tmp_path)
+    return tmp_path
+
+
+def client(ip="127.0.0.1", hote="localhost"):
+    return TestClient(api.app, base_url=f"http://{hote}", client=(ip, 5000))
+
+
+def attendre():
+    fin = time.time() + 20
+    while api.verrou.locked() and time.time() < fin:
+        time.sleep(0.02)
+    assert not api.verrou.locked()
+
+
+def test_api(dossier):
+    c = client()
     r = c.post("/api/offres", json={"titre": "Data Engineer", "entreprise": "Acme", "url": "https://exemple.test",
                                     "texte": "<script>alert(1)</script>" + offre()["description"]})
     assert r.status_code == 200
@@ -40,7 +62,7 @@ def test_api(tmp_path, monkeypatch):
     assert c.post(f"/api/offres/{r.json()['id']}/retour", json={"pertinente": True}).json()["haut_pertinentes"] == 1
     assert c.post("/api/offres/999/retour", json={"pertinente": True}).status_code == 404
     assert c.post("/api/offres", json={"titre": "X", "entreprise": "", "url": "javascript:alert(1)", "texte": ""}).status_code == 422
-    assert c.get("/api/etat", headers={"Host": "pirate.test"}).status_code == 400
+    assert c.get("/api/etat", headers={"Host": "pirate.test"}).status_code == 401
     assert c.get("/api/etat").json()["compteurs"] == {"expirent": 0, "a_verifier": 1, "a_noter": 0}
     assert c.get("/").status_code == 200
     assert c.get("/polices/DMSans_400Regular.ttf").status_code == 200
@@ -51,3 +73,69 @@ def test_retour_conserve_apres_collecte(cx):
     cx.execute("INSERT INTO retour VALUES (?, 1, '')", (i,))
     ajouter(cx)
     assert api.lister(cx, "toutes")[0]["pertinente"] is True
+
+
+def test_acces_du_telephone(dossier):
+    t = client("192.168.1.20", "192.168.1.5:8010")
+    code = acces.code_acces()
+    assert len(code) == 8 and code == acces.code_acces()
+    for chemin in ("/", "/api/synchro", "/api/etat", "/docs", "/polices/DMSans_400Regular.ttf"):
+        assert t.get(chemin).status_code == 401
+        assert t.get(chemin, headers={"X-Code": "FAUX2345"}).status_code == 401
+    assert t.get("/api/synchro", headers={"X-Code": code.lower()}).status_code == 200
+    # Le téléphone ne peut pas se faire passer pour le PC avec un faux nom d'hôte.
+    assert t.get("/api/synchro", headers={"Host": "localhost"}).status_code == 401
+
+
+def test_seul_l_apercu_web_est_accepte(dossier):
+    def origine(o):
+        return client().get("/api/etat", headers={"Origin": o}).headers.get("access-control-allow-origin")
+    assert origine("http://localhost:8082") == "http://localhost:8082"
+    assert origine("https://pirate.test") is None
+
+
+def test_synchro(dossier):
+    with base.ouvrir() as cx:
+        i = ajouter(cx)
+    s = client().get("/api/synchro").json()
+    assert [o["id"] for o in s["offres"]] == s["listes"]["nouvelles"] == [i]
+    assert s["listes"]["expirent"] == [] and s["en_cours"] is False
+    assert s["profil"]["personnel"] is False and len(s["profil"]["cibles"]) == 3
+
+
+def test_retirer_une_note(dossier):
+    with base.ouvrir() as cx:
+        i = ajouter(cx)
+    c = client()
+    c.post(f"/api/offres/{i}/retour", json={"pertinente": False})
+    assert c.get("/api/offres?liste=toutes").json()[0]["pertinente"] is False
+    c.post(f"/api/offres/{i}/retour", json={"pertinente": None})
+    assert c.get("/api/offres?liste=toutes").json()[0]["pertinente"] is None
+
+
+def test_modifier_le_profil(dossier):
+    with base.ouvrir() as cx:
+        ajouter(cx)
+    c = client()
+    avant = c.get("/api/offres?liste=toutes").json()[0]["score"]
+    assert avant["cible"] == "Data Engineer"
+    r = c.put("/api/profil", json={"annees_experience": 3, "competences": {"React": "site en production"}, "cibles": ["Full Stack"]})
+    assert r.status_code == 200
+    attendre()
+    apres = c.get("/api/offres?liste=toutes").json()[0]["score"]
+    assert apres["total"] < avant["total"] and apres["cible"] == "Full Stack"
+    p = json.loads((dossier / "profil.json").read_text(encoding="utf-8"))
+    assert p["annees_experience"] == 3 and p["cibles"]["Data Engineer"]["active"] is False and p["langues"]
+    # Une seconde modification garde une copie de la première.
+    c.put("/api/profil", json={"annees_experience": 4, "competences": {"React": "site en production"}, "cibles": ["QA"]})
+    attendre()
+    copies = list((dossier / "donnees" / "profils").iterdir())
+    assert len(copies) == 1 and json.loads(copies[0].read_text(encoding="utf-8"))["annees_experience"] == 3
+
+
+@pytest.mark.parametrize("k", [{"competences": {}}, {"cibles": []}, {"cibles": ["Pilote"]}, {"annees_experience": -1},
+                               {"competences": {"Potion": "potions en production"}}, {"competences": {"React": ""}}])
+def test_profil_refuse(dossier, k):
+    corps = {"annees_experience": 2, "competences": {"React": "site en production"}, "cibles": ["QA"], **k}
+    assert client().put("/api/profil", json=corps).status_code == 422
+    assert not (dossier / "profil.json").exists() and not api.verrou.locked()

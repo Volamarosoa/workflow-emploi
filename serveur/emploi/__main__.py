@@ -1,8 +1,8 @@
-"""python -m emploi collecter | noter | servir"""
+"""python -m emploi collecter | noter | servir [--telephone]"""
 import sys
 from contextlib import closing
 
-from . import base, collecte
+from . import acces, base, collecte
 
 commande = sys.argv[1] if len(sys.argv) > 1 else "servir"
 if commande == "collecter":
@@ -14,6 +14,10 @@ elif commande == "noter":
         print(collecte.renoter(cx), "offres notées")
 elif commande == "servir":
     import uvicorn
-    uvicorn.run("emploi.api:app", host="127.0.0.1", port=8010)
+    # Le PC seul par défaut. Avec --telephone, les appareils du même réseau doivent donner le code.
+    telephone = "--telephone" in sys.argv
+    if telephone:
+        print(f"\n  Adresse à saisir dans l'application : {acces.adresse_locale()}:8010\n  Code : {acces.code_acces()}\n", flush=True)
+    uvicorn.run("emploi.api:app", host="0.0.0.0" if telephone else "127.0.0.1", port=8010)
 else:
     sys.exit(__doc__)
