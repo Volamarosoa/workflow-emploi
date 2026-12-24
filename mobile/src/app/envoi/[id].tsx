@@ -71,7 +71,7 @@ export default function Envoi() {
       {!!points.length && (
         <Carte style={{ gap: 10 }}>
           <Titre>À vérifier avant l'envoi</Titre>
-          {points.map((x) => <Texte key={x} couleur="roseFonce">{x}</Texte>)}
+          {points.map((x) => <Texte key={x} couleur="alerte">{x}</Texte>)}
           <Interrupteur label="J'ai relu ces points" valeur={vues} onChange={setVues} />
         </Carte>
       )}
@@ -88,7 +88,7 @@ export default function Envoi() {
 
       <Carte style={{ gap: 8 }}>
         <Titre>Pièces jointes</Titre>
-        {a.cv ? <Interrupteur label={a.cv} valeur={cv} onChange={setCv} /> : <Texte couleur="roseFonce">Le fichier de ton CV est introuvable sur ton PC.</Texte>}
+        {a.cv ? <Interrupteur label={a.cv} valeur={cv} onChange={setCv} /> : <Texte couleur="alerte">Le fichier de ton CV est introuvable sur ton PC.</Texte>}
         <Interrupteur label="Lettre de motivation (PDF)" valeur={lettre} onChange={setLettre} />
         {lettre && <Texte taille={15} couleur="doux" selectable>{v.lettre}</Texte>}
       </Carte>

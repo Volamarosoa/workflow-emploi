@@ -14,7 +14,7 @@ export function EnTete({ debut, fin }: { debut: string; fin: string }) {
   return (
     <View style={s.entete}>
       <Texte fort taille={28} accessibilityRole="header" style={{ flex: 1 }}>
-        {debut} <Texte fort taille={28} couleur="roseFonce">{fin}</Texte>
+        {debut} <Texte fort taille={28} couleur="violet">{fin}</Texte>
       </Texte>
       <BoutonIcone nom="profil" label="Mon profil" onPress={() => router.push('/profil')} />
     </View>
@@ -44,7 +44,7 @@ function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
         style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}>
         <View style={s.tete}>
           <Texte fort taille={18} style={{ flex: 1 }}>{o.titre}</Texte>
-          <Texte fort taille={30} couleur="roseFonce">{o.score.total}</Texte>
+          <Texte fort taille={30} couleur="violet">{o.score.total}</Texte>
         </View>
         <Texte taille={15} couleur="doux">{[o.entreprise, lieu(o), contrat(o.contrat)].filter(Boolean).join(' · ')}</Texte>
         <Texte taille={15} couleur="doux">

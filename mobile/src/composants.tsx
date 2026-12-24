@@ -79,8 +79,8 @@ export function Carte({ children, style }: { children: ReactNode; style?: StyleP
 export function Etiquette({ children }: { children: string }) {
   const c = useCouleurs();
   return (
-    <View style={[s.etiquette, { backgroundColor: c.rosePale }]}>
-      <Texte taille={14} couleur="roseFonce">{children}</Texte>
+    <View style={[s.etiquette, { backgroundColor: c.alertePale }]}>
+      <Texte taille={14} couleur="alerte">{children}</Texte>
     </View>
   );
 }
@@ -89,8 +89,8 @@ export function Etiquette({ children }: { children: string }) {
 export function Bandeau({ children, action, succes }: { children: string; action?: ReactNode; succes?: boolean }) {
   const c = useCouleurs();
   return (
-    <View accessibilityLiveRegion="polite" style={[s.bandeau, { backgroundColor: succes ? c.surface : c.rosePale }]}>
-      <Texte taille={15} couleur={succes ? 'violet' : 'roseFonce'}>{children}</Texte>
+    <View accessibilityLiveRegion="polite" style={[s.bandeau, { backgroundColor: succes ? c.violetPale : c.alertePale }]}>
+      <Texte taille={15} couleur={succes ? 'violet' : 'alerte'}>{children}</Texte>
       {action}
     </View>
   );
@@ -133,7 +133,7 @@ export function Interrupteur({ label, valeur, onChange }: { label: string; valeu
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 }}>
       <Texte style={{ flex: 1 }}>{label}</Texte>
-      <Switch accessibilityLabel={label} value={valeur} onValueChange={onChange} trackColor={{ true: c.violet, false: c.trait }} thumbColor="#fffaf8" {...{ activeThumbColor: '#fffaf8' }} />
+      <Switch accessibilityLabel={label} value={valeur} onValueChange={onChange} trackColor={{ true: c.violet, false: c.trait }} thumbColor="#ffffff" {...{ activeThumbColor: '#ffffff' }} />
     </View>
   );
 }

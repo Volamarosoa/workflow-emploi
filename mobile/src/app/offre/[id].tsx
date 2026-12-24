@@ -22,7 +22,7 @@ function Barre({ nom, points, maximum }: { nom: string; points: number; maximum:
         <Texte taille={15} couleur="doux">{points}/{maximum}</Texte>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.trait, overflow: 'hidden' }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.rose, width: `${(100 * points) / maximum}%` }} />
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: c.violet, width: `${(100 * points) / maximum}%` }} />
       </View>
     </View>
   );
@@ -77,7 +77,7 @@ export default function Fiche() {
 
       <Carte style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <Texte fort taille={44} couleur="roseFonce">{score.total}</Texte>
+          <Texte fort taille={44} couleur="violet">{score.total}</Texte>
           <Texte couleur="doux" style={{ flex: 1 }}>sur 100 pour ta cible {score.cible}</Texte>
         </View>
         {CRITERES.map(([cle, nom, max]) => <Barre key={cle} nom={nom} points={score.detail[cle]} maximum={max} />)}
@@ -87,7 +87,7 @@ export default function Fiche() {
       <Carte style={{ gap: 10 }}>
         <Titre>Tes atouts</Titre>
         {score.atouts.length ? score.atouts.map((a) => (
-          <Texte key={a.competence}><Texte fort couleur="roseFonce">{a.competence}</Texte> : {a.preuve}</Texte>
+          <Texte key={a.competence}><Texte fort couleur="violet">{a.competence}</Texte> : {a.preuve}</Texte>
         )) : <Texte couleur="doux">Aucune compétence de ton profil n'est citée dans l'annonce.</Texte>}
       </Carte>
 

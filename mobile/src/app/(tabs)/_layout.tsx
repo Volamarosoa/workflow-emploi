@@ -25,7 +25,7 @@ export default function Onglets() {
         tabBarInactiveTintColor: c.doux,
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.trait, height: 62 + bottom, paddingTop: 4 },
         tabBarLabelStyle: { fontFamily: POLICE.forte, fontSize: 12 },
-        tabBarBadgeStyle: { backgroundColor: c.roseFonce, color: c.surViolet, fontFamily: POLICE.forte, fontSize: 11 },
+        tabBarBadgeStyle: { backgroundColor: c.violet, color: c.surViolet, fontFamily: POLICE.forte, fontSize: 11 },
         tabBarLabelPosition: 'below-icon',
         tabBarHideOnKeyboard: true,
       }}>

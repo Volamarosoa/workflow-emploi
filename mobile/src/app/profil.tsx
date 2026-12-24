@@ -23,7 +23,7 @@ function Competence({ nom, preuve, onChange, onRetirer }: { nom: string; preuve:
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1 }}>
           <Texte fort>{nom}</Texte>
-          {!ouverte && <Texte taille={15} couleur={preuve.trim() ? 'doux' : 'roseFonce'}>{preuve.trim() || 'Preuve à écrire'}</Texte>}
+          {!ouverte && <Texte taille={15} couleur={preuve.trim() ? 'doux' : 'alerte'}>{preuve.trim() || 'Preuve à écrire'}</Texte>}
         </View>
         <BoutonIcone nom={ouverte ? 'fermer' : 'modifier'} label={ouverte ? `Fermer ${nom}` : `Modifier ${nom}`} onPress={() => setOuverte(!ouverte)} />
       </View>
@@ -110,8 +110,8 @@ export default function EcranProfil() {
                   disabled={seule || occupe}
                   onValueChange={(v) => changer({ cibles: v ? [...b.cibles, nom] : b.cibles.filter((x) => x !== nom) })}
                   trackColor={{ true: c.violet, false: c.trait }}
-                  thumbColor="#fffaf8"
-                  {...{ activeThumbColor: '#fffaf8' }} // Même réglage pour l'aperçu web.
+                  thumbColor="#ffffff"
+                  {...{ activeThumbColor: '#ffffff' }} // Même réglage pour l'aperçu web.
                 />
               </View>
             );

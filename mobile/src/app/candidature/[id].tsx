@@ -70,8 +70,8 @@ function Verifications({ a, agir, occupe, modifie }: Outils & { a: Atelier; modi
     <Carte style={{ gap: 10 }}>
       <Titre>Vérification des faits</Titre>
       {modifie && <Texte couleur="doux">Enregistre tes modifications pour refaire la vérification.</Texte>}
-      {a.controles.map((x) => <Texte key={x} couleur="roseFonce">{x}.</Texte>)}
-      {phrases?.map((x) => <Texte key={x} couleur="roseFonce">Sans preuve dans le CV joint ou ton profil : « {x} »</Texte>)}
+      {a.controles.map((x) => <Texte key={x} couleur="alerte">{x}.</Texte>)}
+      {phrases?.map((x) => <Texte key={x} couleur="alerte">Sans preuve dans le CV joint ou ton profil : « {x} »</Texte>)}
       {!a.controles.length && <Texte>Chiffres et compétences : tout figure dans ton profil, le CV joint ou l'annonce.</Texte>}
       {phrases && !phrases.length && <Texte>Relecture de Claude : chaque affirmation a une preuve.</Texte>}
       {!phrases && <Texte couleur="doux">{a.services.claude ? "Claude n'a pas encore relu cette version phrase par phrase." : 'La relecture phrase par phrase demande une clé Claude. Relis bien chaque affirmation.'}</Texte>}
