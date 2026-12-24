@@ -55,7 +55,7 @@ function Redaction({ a, agir, occupe, fini }: Outils & { a: Atelier; fini: (a: A
         <View style={{ gap: 10 }}>
           <Texte taille={15} couleur="doux">Avec ton abonnement Claude, sans clé : copie la demande, envoie-la dans ton application Claude, puis colle sa réponse ici. La demande contient ton CV, sans ton mail ni ton téléphone.</Texte>
           <Bouton principal={!a.services.claude} titre="Copier la demande" onPress={copier} />
-          {copie && <Texte accessibilityLiveRegion="polite" taille={15} couleur="violet">{copie}</Texte>}
+          {copie && <Texte accessibilityLiveRegion="polite" taille={15} couleur="accent">{copie}</Texte>}
           <Champ label="Réponse de Claude" multiline value={reponse} onChangeText={setReponse} style={{ minHeight: 110, textAlignVertical: 'top' }} />
           <Bouton titre="Utiliser cette réponse" occupe={occupe === 'coller'} inactif={!!occupe || reponse.trim().length < 10} onPress={() => lancer('coller', '/coller', { texte: reponse })} />
         </View>
@@ -91,7 +91,7 @@ function Proposition({ m, textes, decider, occupe }: { m: Echange; textes: Texte
         <View key={x.nom} style={{ gap: 6 }}>
           <Texte fort>{x.nom}</Texte>
           {!!x.avant.length && <Texte taille={15} couleur="doux"><Texte taille={15} fort couleur="doux">Avant : </Texte>{x.avant.join('\n')}</Texte>}
-          {!!x.apres.length && <Texte taille={15}><Texte taille={15} fort couleur="violet">Après : </Texte>{x.apres.join('\n')}</Texte>}
+          {!!x.apres.length && <Texte taille={15}><Texte taille={15} fort couleur="accent">Après : </Texte>{x.apres.join('\n')}</Texte>}
         </View>
       ))}
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -196,7 +196,7 @@ export default function EcranCandidature() {
                 <Carte key={v.id} style={{ gap: 8 }}>
                   <Texte fort>{ORIGINES[v.origine]}, {ilYA(v.creee_le)}</Texte>
                   <Texte taille={15} couleur="doux" numberOfLines={3}>{v.lettre}</Texte>
-                  {i > 0 ? <Bouton titre="Reprendre cette version" inactif={!!occupe} onPress={() => puis(() => agir('enregistrer', '/versions', { objet: v.objet, mail: v.mail, lettre: v.lettre }))} /> : <Texte taille={14} couleur="violet">Version actuelle</Texte>}
+                  {i > 0 ? <Bouton titre="Reprendre cette version" inactif={!!occupe} onPress={() => puis(() => agir('enregistrer', '/versions', { objet: v.objet, mail: v.mail, lettre: v.lettre }))} /> : <Texte taille={14} couleur="accent">Version actuelle</Texte>}
                 </Carte>
               ))}
             </>

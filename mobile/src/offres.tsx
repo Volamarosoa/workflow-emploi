@@ -14,7 +14,7 @@ export function EnTete({ debut, fin }: { debut: string; fin: string }) {
   return (
     <View style={s.entete}>
       <Texte fort taille={28} accessibilityRole="header" style={{ flex: 1 }}>
-        {debut} <Texte fort taille={28} couleur="violet">{fin}</Texte>
+        {debut} <Texte fort taille={28} couleur="accent">{fin}</Texte>
       </Texte>
       <BoutonIcone nom="profil" label="Mon profil" onPress={() => router.push('/profil')} />
     </View>
@@ -57,15 +57,15 @@ function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
         style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.7 : 1 })}>
         <View style={s.tete}>
           <Texte fort taille={18} style={{ flex: 1 }}>{o.titre}</Texte>
-          {!incomplete(o) && !aNoter && <Texte fort taille={30} couleur="violet">{o.score.total}</Texte>}
+          {!incomplete(o) && !aNoter && <Texte fort taille={30} couleur="accent">{o.score.total}</Texte>}
         </View>
         <Texte taille={15} couleur="doux">{[o.entreprise, lieu(o), contrat(o.contrat)].filter(Boolean).join(' · ')}</Texte>
         <Texte taille={15} couleur="doux">
           {o.publiee_le ? `Publiée le ${jour(o.publiee_le)}` : 'Date de publication inconnue'}. {echeance(o)}.
         </Texte>
         {!!atouts && <Texte taille={15}>Tes atouts : {atouts}</Texte>}
-        {incomplete(o) ? <Texte taille={15} fort couleur="violet">Reçue par mail : colle l'annonce pour calculer le score</Texte> : !!o.score.alertes[0] && <Etiquette>{o.score.alertes[0]}</Etiquette>}
-        {!aNoter && o.pertinente !== null && <Texte taille={14} fort couleur="violet">{o.pertinente ? 'Notée pertinente' : 'Notée « pas pour moi »'}</Texte>}
+        {incomplete(o) ? <Texte taille={15} fort couleur="accent">Reçue par mail : colle l'annonce pour calculer le score</Texte> : !!o.score.alertes[0] && <Etiquette>{o.score.alertes[0]}</Etiquette>}
+        {!aNoter && o.pertinente !== null && <Texte taille={14} fort couleur="accent">{o.pertinente ? 'Notée pertinente' : 'Notée « pas pour moi »'}</Texte>}
       </Pressable>
       <LiensAnnonce offre={o} />
       {aNoter && <BoutonsNote offre={o} />}
@@ -116,7 +116,7 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
       initialNumToRender={6}
       style={{ backgroundColor: c.fond }}
       contentContainerStyle={[s.page, { paddingTop: insets.top + 16 }]}
-      refreshControl={<RefreshControl refreshing={activite === 'synchro'} onRefresh={synchroniser} tintColor={c.violet} colors={[c.violet]} progressViewOffset={insets.top} />}
+      refreshControl={<RefreshControl refreshing={activite === 'synchro'} onRefresh={synchroniser} tintColor={c.accent} colors={[c.accent]} progressViewOffset={insets.top} />}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <EnTete debut={debut} fin={fin} />
@@ -138,7 +138,7 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
               {compte}
               {synchro ? `\nMis à jour ${ilYA(synchro.faite_le)}` : ''}
             </Texte>
-            {!imposee && (activite === 'collecte' ? <Texte taille={15} couleur="violet">Recherche…</Texte> : <BoutonIcone nom="actualiser" label="Chercher de nouvelles offres" onPress={collecter} />)}
+            {!imposee && (activite === 'collecte' ? <Texte taille={15} couleur="accent">Recherche…</Texte> : <BoutonIcone nom="actualiser" label="Chercher de nouvelles offres" onPress={collecter} />)}
             {!aNoter && <BoutonIcone nom="filtres" label={ouvert ? 'Fermer les filtres' : 'Ouvrir les filtres'} actif={ouvert || !!filtres.cible || !!filtres.source} onPress={() => setOuvert(!ouvert)} />}
           </View>
           {ouvert && !aNoter && <PanneauFiltres />}

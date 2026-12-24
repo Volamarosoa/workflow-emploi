@@ -1,9 +1,9 @@
-// Fond blanc, avec les deux violets du portfolio (`violet` et `violetSoft`), quel que soit le thème du téléphone.
+// Fond blanc et rose foncé du portfolio (`roseDeep` et `roseSoft`), quel que soit le thème du téléphone.
 // DM Sans partout, jamais d'italique.
 const couleurs = {
-  fond: '#ffffff', surface: '#ffffff', encre: '#2a1f2d', doux: '#6f6270', trait: '#e3dcea', violet: '#7a5aa6', violetPale: '#efe8f5', surViolet: '#ffffff',
-  // Le rose est réservé aux avertissements, pour qu'ils ne se confondent pas avec le reste.
-  alerte: '#8e4b62', alertePale: '#f7e9ec',
+  fond: '#ffffff', surface: '#ffffff', encre: '#2a1f2d', doux: '#6f6270', trait: '#eadfdc', accent: '#8e4b62', accentPale: '#f7e9ec', surAccent: '#ffffff',
+  // Les avertissements sont en brun ambré, pour ne pas se confondre avec les boutons et les scores.
+  alerte: '#7a5518', alertePale: '#fbf1df',
 };
 
 export type Couleurs = typeof couleurs;

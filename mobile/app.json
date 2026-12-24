@@ -56,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "color": "#7a5aa6",
+          "color": "#8e4b62",
           "defaultChannel": "offres"
         }
       ]

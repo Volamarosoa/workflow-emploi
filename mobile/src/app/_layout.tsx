@@ -30,7 +30,7 @@ function Navigation() {
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: c.fond },
-          headerTintColor: c.violet,
+          headerTintColor: c.accent,
           headerTitleStyle: { fontFamily: POLICE.forte, color: c.encre },
           headerShadowVisible: false,
           headerBackTitle: 'Retour',

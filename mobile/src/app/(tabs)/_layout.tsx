@@ -15,17 +15,17 @@ export default function Onglets() {
   const onglet = (title: string, icone: Parameters<typeof Icone>[0]['nom'], nombre = 0) => ({
     title,
     tabBarBadge: nombre || undefined,
-    tabBarIcon: ({ focused }: { focused: boolean }) => <Icone nom={icone} couleur={focused ? c.violet : c.doux} />,
+    tabBarIcon: ({ focused }: { focused: boolean }) => <Icone nom={icone} couleur={focused ? c.accent : c.doux} />,
   });
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.violet,
+        tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.doux,
         tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.trait, height: 62 + bottom, paddingTop: 4 },
         tabBarLabelStyle: { fontFamily: POLICE.forte, fontSize: 12 },
-        tabBarBadgeStyle: { backgroundColor: c.violet, color: c.surViolet, fontFamily: POLICE.forte, fontSize: 11 },
+        tabBarBadgeStyle: { backgroundColor: c.accent, color: c.surAccent, fontFamily: POLICE.forte, fontSize: 11 },
         tabBarLabelPosition: 'below-icon',
         tabBarHideOnKeyboard: true,
       }}>

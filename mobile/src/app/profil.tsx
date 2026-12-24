@@ -145,7 +145,7 @@ export default function EcranProfil() {
                   value={active}
                   disabled={seule || occupe}
                   onValueChange={(v) => changer({ cibles: v ? [...b.cibles, nom] : b.cibles.filter((x) => x !== nom) })}
-                  trackColor={{ true: c.violet, false: c.trait }}
+                  trackColor={{ true: c.accent, false: c.trait }}
                   thumbColor="#ffffff"
                   {...{ activeThumbColor: '#ffffff' }} // Même réglage pour l'aperçu web.
                 />

@@ -41,7 +41,7 @@ export function Icone({ nom, couleur, taille = 24 }: { nom: keyof typeof TRACES;
 
 type PropsBouton = { titre: string; onPress: () => void; principal?: boolean; choisi?: boolean; inactif?: boolean; occupe?: boolean; style?: StyleProp<ViewStyle> };
 
-/** `choisi` en fait un bouton à deux états, annoncé comme tel par le lecteur d'écran. Seule l'action principale est en violet plein. */
+/** `choisi` en fait un bouton à deux états, annoncé comme tel par le lecteur d'écran. Seule l'action principale est en couleur pleine. */
 export function Bouton({ titre, onPress, principal, choisi, inactif, occupe, style }: PropsBouton) {
   const c = useCouleurs();
   return (
@@ -50,9 +50,9 @@ export function Bouton({ titre, onPress, principal, choisi, inactif, occupe, sty
       disabled={inactif || occupe}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(inactif || occupe), busy: !!occupe, ...(choisi === undefined ? {} : { selected: choisi }) }}
-      style={({ pressed }) => [s.bouton, { backgroundColor: principal ? c.violet : choisi ? c.violetPale : c.surface, borderColor: principal || choisi ? c.violet : c.trait, opacity: inactif || occupe ? 0.6 : pressed ? 0.8 : 1 }, style]}>
-      {occupe && <ActivityIndicator size="small" color={principal ? c.surViolet : c.violet} />}
-      <Texte fort taille={15} couleur={principal ? 'surViolet' : choisi ? 'violet' : 'encre'} style={{ textAlign: 'center' }}>{titre}</Texte>
+      style={({ pressed }) => [s.bouton, { backgroundColor: principal ? c.accent : choisi ? c.accentPale : c.surface, borderColor: principal || choisi ? c.accent : c.trait, opacity: inactif || occupe ? 0.6 : pressed ? 0.8 : 1 }, style]}>
+      {occupe && <ActivityIndicator size="small" color={principal ? c.surAccent : c.accent} />}
+      <Texte fort taille={15} couleur={principal ? 'surAccent' : choisi ? 'accent' : 'encre'} style={{ textAlign: 'center' }}>{titre}</Texte>
     </Pressable>
   );
 }
@@ -64,8 +64,8 @@ export function BoutonIcone({ nom, label, onPress, actif }: { nom: keyof typeof 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [s.rond, { backgroundColor: actif ? c.violetPale : c.surface, borderColor: actif ? c.violet : c.trait, opacity: pressed ? 0.7 : 1 }]}>
-      <Icone nom={nom} couleur={c.violet} taille={22} />
+      style={({ pressed }) => [s.rond, { backgroundColor: actif ? c.accentPale : c.surface, borderColor: actif ? c.accent : c.trait, opacity: pressed ? 0.7 : 1 }]}>
+      <Icone nom={nom} couleur={c.accent} taille={22} />
     </Pressable>
   );
 }
@@ -88,8 +88,8 @@ export function Etiquette({ children }: { children: string }) {
 export function Bandeau({ children, action, succes }: { children: string; action?: ReactNode; succes?: boolean }) {
   const c = useCouleurs();
   return (
-    <View accessibilityLiveRegion="polite" style={[s.bandeau, { backgroundColor: succes ? c.violetPale : c.alertePale }]}>
-      <Texte taille={15} couleur={succes ? 'violet' : 'alerte'}>{children}</Texte>
+    <View accessibilityLiveRegion="polite" style={[s.bandeau, { backgroundColor: succes ? c.accentPale : c.alertePale }]}>
+      <Texte taille={15} couleur={succes ? 'accent' : 'alerte'}>{children}</Texte>
       {action}
     </View>
   );
@@ -107,7 +107,7 @@ export function Champ({ label, aide, style, ...reste }: TextInputProps & { label
         placeholderTextColor={c.doux}
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
-        style={[s.champ, { color: c.encre, backgroundColor: c.surface, borderColor: focus ? c.violet : c.trait }, style]}
+        style={[s.champ, { color: c.encre, backgroundColor: c.surface, borderColor: focus ? c.accent : c.trait }, style]}
       />
       {aide && <Texte taille={14} couleur="doux">{aide}</Texte>}
     </View>
@@ -132,7 +132,7 @@ export function Interrupteur({ label, valeur, onChange }: { label: string; valeu
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 }}>
       <Texte style={{ flex: 1 }}>{label}</Texte>
-      <Switch accessibilityLabel={label} value={valeur} onValueChange={onChange} trackColor={{ true: c.violet, false: c.trait }} thumbColor="#ffffff" {...{ activeThumbColor: '#ffffff' }} />
+      <Switch accessibilityLabel={label} value={valeur} onValueChange={onChange} trackColor={{ true: c.accent, false: c.trait }} thumbColor="#ffffff" {...{ activeThumbColor: '#ffffff' }} />
     </View>
   );
 }
