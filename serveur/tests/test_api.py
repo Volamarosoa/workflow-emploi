@@ -42,6 +42,7 @@ def test_api(tmp_path, monkeypatch):
     assert c.post("/api/offres", json={"titre": "X", "entreprise": "", "url": "javascript:alert(1)", "texte": ""}).status_code == 422
     assert c.get("/api/etat", headers={"Host": "pirate.test"}).status_code == 400
     assert c.get("/").status_code == 200
+    assert c.get("/polices/DMSans_400Regular.ttf").status_code == 200
 
 
 def test_retour_conserve_apres_collecte(cx):

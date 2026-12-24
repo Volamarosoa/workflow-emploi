@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, HttpUrl
 
 from . import base, collecte, score
@@ -17,7 +18,8 @@ from .texte import date_limite, html_vers_texte
 app = FastAPI(title="Workflow Emploi")
 # Refuse les requêtes qu'un site web ferait passer pour locales.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
-PAGE = Path(__file__).resolve().parent.parent / "page.html"
+DOSSIER = Path(__file__).resolve().parent.parent
+app.mount("/polices", StaticFiles(directory=DOSSIER / "polices"))
 verrou = threading.Lock()
 
 Liste = Literal["nouvelles", "expirent", "a_verifier", "toutes", "a_noter"]
@@ -68,7 +70,7 @@ def mesurer(cx) -> dict:
 
 @app.get("/")
 def page():
-    return FileResponse(PAGE)
+    return FileResponse(DOSSIER / "page.html")
 
 
 @app.get("/api/offres")

@@ -210,6 +210,9 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 5. **Suivi** : candidatures par état.
 6. **Profil** : documents, cibles, sources, comptes connectés, suppression des données.
 
+**Charte graphique** : celle du portfolio. Fond porcelaine, encre prune, rose ancien pour les mots mis en valeur et les
+atouts, violet pour les actions et les liens ; titres en Instrument Serif, texte en DM Sans ; thèmes clair et sombre.
+
 ## 10. Données principales
 
 `utilisateur`, `document`, `profil`, `preuve`, `cible`, `source`, `offre`, `offre_source`, `score`, `retour`, `candidature`, `brouillon_version`, `message_chat`.
