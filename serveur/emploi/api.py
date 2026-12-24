@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, HttpUrl
 
-from . import acces, base, collecte, profil, score
+from . import acces, base, candidature, collecte, profil, score
 from .texte import date_limite, html_vers_texte
 
 app = FastAPI(title="Workflow Emploi")
@@ -31,6 +31,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:8082"], allow_methods=["*"], allow_headers=["*"])
 DOSSIER = Path(__file__).resolve().parent.parent
 app.mount("/polices", StaticFiles(directory=DOSSIER / "polices"))
+app.include_router(candidature.routes)
 verrou = threading.Lock()
 
 Liste = Literal["nouvelles", "expirent", "a_verifier", "toutes", "a_noter"]
@@ -97,7 +98,8 @@ def synchro():
         # Les listes liées aux dates sont calculées par le téléphone : elles restent justes hors connexion.
         return {"faite_le": base.iso(base.maintenant()), "offres": lister(cx, "toutes"),
                 "a_noter": [o["id"] for o in lister(cx, "a_noter")],
-                "sources": lire_sources(cx), "profil": profil.pour_application(), "en_cours": verrou.locked()}
+                "sources": lire_sources(cx), "profil": profil.pour_application(),
+                "candidatures": candidature.suivi(cx), "services": candidature.services(cx), "en_cours": verrou.locked()}
 
 
 def lire_sources(cx) -> list[dict]:
