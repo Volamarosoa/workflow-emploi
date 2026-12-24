@@ -1,5 +1,5 @@
 // Fonctions sans écran ni réseau, testées par `npm test`.
-import type { Candidature, Etat, Filtres, Liste, Offre } from './types';
+import type { Candidature, Etat, Filtres, Liste, Mesure, Offre } from './types';
 
 const SEMAINE = 7 * 24 * 3600 * 1000;
 
@@ -48,13 +48,23 @@ export function choisir(offres: Offre[], aNoter: number[], liste: Liste, mainten
       // Les offres à compléter d'abord : elles attendent une action.
       return ouvertes.filter((o) => !o.publiee_le || o.eligible === 'inconnu').sort((a, b) => Number(incomplete(b)) - Number(incomplete(a)));
     case 'a_noter': {
-      // Dans l'ordre du PC, qui ne suit pas le score.
+      // Dans l'ordre préparé, qui ne suit pas le score.
       const parId = new Map(ouvertes.map((o) => [o.id, o]));
       return aNoter.flatMap((id) => parId.get(id) ?? []);
     }
     default:
       return ouvertes;
   }
+}
+
+/** Offres rangées de la meilleure à la moins bonne : combien des 10 premières conviennent vraiment ? */
+export function mesurer(offres: Pick<Offre, 'pertinente'>[]): Mesure {
+  const compter = (l: typeof offres, v: boolean | null) => l.filter((o) => o.pertinente === v).length;
+  const haut = offres.slice(0, 10);
+  return {
+    total: offres.length, notees: offres.length - compter(offres, null), pertinentes: compter(offres, true),
+    haut_pertinentes: compter(haut, true), haut_non_notees: compter(haut, null),
+  };
 }
 
 /** Offre reçue par mail : l'annonce reste à coller, son score ne veut encore rien dire. */
@@ -76,12 +86,6 @@ export function lireDate(texte: string): string | null {
   const [j, mois, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const d = new Date(Date.UTC(a, mois - 1, j));
   return d.getUTCDate() === j && d.getUTCMonth() === mois - 1 ? d.toISOString().slice(0, 10) : null;
-}
-
-/** Accepte « 192.168.1.5 », « http://192.168.1.5:8010/ »… et rend « 192.168.1.5:8010 ». */
-export function lireAdresse(texte: string): string | null {
-  const m = /^(?:https?:\/\/)?([\w.-]+)(?::(\d{1,5}))?\/?$/i.exec(texte.trim());
-  return m ? `${m[1]}:${m[2] ?? '8010'}` : null;
 }
 
 export const ETATS: [Etat, string][] = [

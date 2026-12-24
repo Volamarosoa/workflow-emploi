@@ -107,7 +107,7 @@ export default function Fiche() {
         <Manques titre="Souhaité" lignes={score.manques.filter((m) => !m.demande)} />
       </Carte>
 
-      <Texte>CV conseillé : <Texte fort>{score.cv}</Texte></Texte>
+      <Texte>CV conseillé : <Texte fort>{synchro?.profil.cibles.find((c) => c.nom === score.cible)?.cv ?? score.cv}</Texte></Texte>
 
       <Carte style={{ gap: 10 }}>
         <Titre>L'annonce</Titre>

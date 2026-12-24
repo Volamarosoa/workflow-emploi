@@ -1,0 +1,137 @@
+// Compétences reconnues dans les annonces, et leurs équivalents proches.
+// Une compétence absente du profil compte comme un manque.
+
+const SOURCES: Record<string, RegExp> = {
+  SQL: /sql|pl\/?sql|t-sql/,
+  Python: /python|pyspark/,
+  dbt: /dbt/,
+  Spark: /(?:apache )?spark|pyspark/,
+  Airflow: /airflow/,
+  'Debezium / CDC': /debezium|change data capture|cdc/,
+  'Modélisation dimensionnelle': /dimensional model\w*|data model\w*|star schema|kimball|modelisation (?:des? )?donnees|scd2?/,
+  'ETL / ELT': /etl|elt|data pipelines?|pipelines? de donnees/,
+  'Lakehouse / Data lake': /lakehouse|data ?lakes?|medallion/,
+  'Qualité des données': /data quality|great expectations|data validation|qualite des donnees/,
+  StarRocks: /starrocks/,
+  Superset: /superset/,
+  PostgreSQL: /postgres(?:ql)?/,
+  MySQL: /mysql/,
+  'SQL Server': /sql server|mssql/,
+  MongoDB: /mongo(?:db)?/,
+  Redis: /redis/,
+  Pandas: /pandas/,
+  Kubernetes: /kubernetes|k8s/,
+  Docker: /docker|containeri[sz]ation/,
+  Git: /git|github|gitlab/,
+  'CI/CD': /ci\/?\s?cd|continuous integration|gitlab ci|github actions|jenkins/,
+  ELK: /elk|elasticsearch|kibana/,
+  Agile: /agile|scrum|kanban/,
+  React: /react(?:\.?js)?(?! native)/,
+  'React Native': /react native/,
+  'Next.js': /next\.?js/,
+  TypeScript: /typescript/,
+  JavaScript: /javascript/,
+  'Node.js': /node(?:\.?js)?/,
+  NestJS: /nest\.?js/,
+  Flask: /flask/,
+  Java: /java/,
+  'Spring Boot': /spring(?: boot)?/,
+  'C# / .NET': /c#|\.net|asp\.net|dotnet/,
+  'API REST': /rest(?:ful)? apis?|rest(?:ful)|apis? rest/,
+  WebSocket: /websockets?/,
+  'Tailwind CSS': /tailwind(?: ?css)?/,
+  Selenium: /selenium/,
+  Playwright: /playwright/,
+  Postman: /postman/,
+  'Tests automatisés': /test automation|automated test\w*|unit tests?|unit testing|regression test\w*|tests? automatises?|tests? unitaires?/,
+  'Tests manuels': /manual test\w*|test cases?|test plans?|uat|cas de tests?|recette/,
+  Jira: /jira/,
+  RPA: /rpa|uipath/,
+  'Web scraping': /(?:web )?scraping|web crawl\w*/,
+  BigQuery: /bigquery/,
+  Snowflake: /snowflake/,
+  Redshift: /redshift/,
+  Databricks: /databricks/,
+  'Synapse / Fabric': /synapse|microsoft fabric/,
+  Kafka: /kafka/,
+  Flink: /flink/,
+  Dagster: /dagster/,
+  Prefect: /prefect/,
+  Fivetran: /fivetran/,
+  Airbyte: /airbyte/,
+  Hadoop: /hadoop|hive/,
+  Iceberg: /iceberg/,
+  'Power BI': /power ?bi/,
+  Tableau: /tableau (?:software|desktop|server|dashboards?)|(?:looker|bi),? (?:and |or )?tableau|tableau,? (?:or |and )?(?:looker|power)/,
+  Looker: /looker/,
+  Metabase: /metabase/,
+  AWS: /aws|amazon web services/,
+  GCP: /gcp|google cloud/,
+  Azure: /azure/,
+  Terraform: /terraform/,
+  Go: /golang/,
+  Rust: /rust/,
+  PHP: /php|laravel|symfony/,
+  Ruby: /ruby|rails/,
+  Kotlin: /kotlin/,
+  Swift: /swift|swiftui/,
+  Vue: /vue(?:\.?js)?/,
+  Angular: /angular/,
+  Svelte: /svelte/,
+  Django: /django/,
+  FastAPI: /fastapi/,
+  Express: /express\.?js/,
+  GraphQL: /graphql/,
+  Flutter: /flutter/,
+  WordPress: /wordpress/,
+  SAP: /sap/,
+  Salesforce: /salesforce/,
+  Cypress: /cypress/,
+  Appium: /appium/,
+  Cucumber: /cucumber|gherkin/,
+  'JMeter / k6': /jmeter|k6/,
+  TestRail: /testrail/,
+  LLM: /llms?|langchain|rag/,
+  'Machine learning': /machine learning|pytorch|tensorflow/,
+  Scala: /scala/,
+  'C++': /c\+\+/,
+  Clickhouse: /clickhouse/,
+  'Solidity / Web3': /solidity|web3/,
+};
+
+/** Lettres et chiffres au-delà de l'anglais : le « \w » de JavaScript les ignore. */
+const LETTRES = '\\u00c0-\\u1fff\\u3040-\\ud7ff';
+const AVANT = new RegExp(`[\\w+#${LETTRES}]`);
+export const MOTIFS = new Map(Object.entries(SOURCES).map(([n, m]) => [n, new RegExp(`(?:${m.source})(?![\\w+#${LETTRES}])`, 'g')]));
+
+/** Une compétence absente vaut la moitié si le profil contient un outil du même usage. */
+export const PROCHES: Record<string, string> = {
+  BigQuery: 'StarRocks',
+  Snowflake: 'StarRocks',
+  Redshift: 'StarRocks',
+  Clickhouse: 'StarRocks',
+  Databricks: 'Spark',
+  Dagster: 'Airflow',
+  Prefect: 'Airflow',
+  'Power BI': 'Superset',
+  Tableau: 'Superset',
+  Looker: 'Superset',
+  Metabase: 'Superset',
+  Express: 'NestJS',
+  FastAPI: 'Flask',
+  Django: 'Flask',
+  Cypress: 'Playwright',
+  Hadoop: 'Spark',
+};
+
+function present(motif: RegExp, texte: string): boolean {
+  // Le début de mot est contrôlé ici et non dans le motif : c'est bien plus rapide.
+  motif.lastIndex = 0;
+  for (let m = motif.exec(texte); m; m = motif.exec(texte)) if (m.index === 0 || !AVANT.test(texte[m.index - 1])) return true;
+  return false;
+}
+
+export function reperer(texte: string, parmi: Iterable<string> = MOTIFS.keys()): Set<string> {
+  const t = texte.toLowerCase();
+  return new Set([...parmi].filter((n) => present(MOTIFS.get(n)!, t)));
+}

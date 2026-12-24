@@ -1,18 +1,19 @@
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Switch, View } from 'react-native';
 
 import { Bandeau, Bouton, BoutonIcone, Carte, Champ, Interrupteur, PageDefilante, Texte, Titre } from '@/composants';
 import { lireNotifications } from '@/base';
-import { useDonnees, type Brouillon } from '@/donnees';
+import { useDonnees } from '@/donnees';
+import { choisirPdf, choisirSauvegarde, partagerSauvegarde } from '@/fichiers';
 import { ilYA, pluriel } from '@/format';
+import { modifierCv, modifierIdentite, type Identite, type Reglage } from '@/local/moteur.ts';
 import { activer, desactiver, disponibles } from '@/notifications';
 import { SCORE_PROCHE } from '@/rappels';
 import { useCouleurs } from '@/theme';
-import type { Profil, Synchro } from '@/types';
+import type { Cv, Profil, Synchro } from '@/types';
 
 const LANGUES: Record<string, string> = { fr: 'Français', en: 'Anglais', mg: 'Malgache' };
-const depuis = (p: Profil): Brouillon => ({
+const depuis = (p: Profil): Reglage => ({
   annees: p.annees_experience,
   competences: Object.fromEntries(p.competences.map((c) => [c.nom, c.preuve])),
   cibles: p.cibles.filter((c) => c.active).map((c) => c.nom),
@@ -44,7 +45,7 @@ function Notifications({ synchro }: { synchro: Synchro }) {
       {disponibles ? (
         <>
           <Interrupteur label="Me prévenir sur ce téléphone" valeur={actives} onChange={changer} />
-          <Texte taille={15} couleur="doux">Une relance à faire, une offre qui ferme demain, ou une nouvelle offre à {SCORE_PROCHE} et plus. Pour les nouvelles offres, ton PC doit être allumé, avec le serveur lancé, sur le même Wi-Fi.</Texte>
+          <Texte taille={15} couleur="doux">Une relance à faire, une offre qui ferme demain, ou une nouvelle offre à {SCORE_PROCHE} et plus. Les nouvelles offres sont cherchées deux fois par jour environ, même quand l'application est fermée. Android choisit le moment.</Texte>
         </>
       ) : <Texte couleur="doux">Elles se règlent sur le téléphone, pas dans l'aperçu web.</Texte>}
       {refus && <Bandeau>{refus}</Bandeau>}
@@ -73,24 +74,122 @@ function Competence({ nom, preuve, onChange, onRetirer }: { nom: string; preuve:
   );
 }
 
+/** Une action, son résultat ou son erreur, affichés sur place. */
+function useAction() {
+  const [occupe, setOccupe] = useState(false);
+  const [retour, setRetour] = useState<{ texte: string; succes: boolean } | null>(null);
+  const lancer = async (travail: () => Promise<string | null>) => {
+    setOccupe(true);
+    setRetour(null);
+    try {
+      const texte = await travail();
+      if (texte) setRetour({ texte, succes: true });
+    } catch (e) {
+      setRetour({ texte: e instanceof Error ? e.message : String(e), succes: false });
+    } finally {
+      setOccupe(false);
+    }
+  };
+  return { occupe, lancer, message: retour && <Bandeau succes={retour.succes}>{retour.texte}</Bandeau> };
+}
+
+function Coordonnees({ profil }: { profil: Profil }) {
+  const { modifier } = useDonnees();
+  const { occupe, lancer, message } = useAction();
+  const [i, setI] = useState<Identite | null>(null);
+  const v = i ?? profil.identite;
+  const champ = (cle: 'nom' | 'telephone' | 'email') => ({ value: v[cle], onChangeText: (x: string) => setI({ ...v, [cle]: x }) });
+  const enregistrer = () => lancer(async () => {
+    const propre = { nom: v.nom.trim(), telephone: v.telephone.trim(), email: v.email.trim(), liens: v.liens.map((l) => l.trim()).filter(Boolean) };
+    await modifier((cx) => modifierIdentite(cx, propre), 'tout');
+    setI(null);
+    return 'Coordonnées enregistrées.';
+  });
+  return (
+    <Carte style={{ gap: 12 }}>
+      <Titre>Coordonnées</Titre>
+      <Texte taille={15} couleur="doux">Elles signent tes mails et tes lettres. Elles ne sont jamais données à Claude.</Texte>
+      <Champ label="Nom" {...champ('nom')} autoCapitalize="words" />
+      <Champ label="Téléphone" {...champ('telephone')} keyboardType="phone-pad" />
+      <Champ label="Mail" {...champ('email')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+      <Champ label="Liens, un par ligne" multiline value={v.liens.join('\n')} onChangeText={(x) => setI({ ...v, liens: x.split('\n') })} autoCapitalize="none" autoCorrect={false} />
+      {message}
+      {i && <Bouton principal titre="Enregistrer mes coordonnées" occupe={occupe} onPress={enregistrer} />}
+    </Carte>
+  );
+}
+
+function MonCv({ cible, nom, cv }: { cible: string; nom: string; cv?: Cv }) {
+  const { modifier } = useDonnees();
+  const { occupe, lancer, message } = useAction();
+  const [texte, setTexte] = useState<string | null>(null);
+  const actuel = cv?.texte ?? '';
+  const remplacer = () => lancer(async () => {
+    const fichier = await choisirPdf();
+    if (!fichier) return null;
+    await modifier((cx) => modifierCv(cx, cible, { texte: texte ?? actuel, fichier }), 'tout');
+    setTexte(actuel); // Le PDF a changé : son texte est à revoir.
+    return 'PDF remplacé. Mets aussi à jour le texte ci-dessous : c’est lui que Claude lit.';
+  });
+  const enregistrer = () => lancer(async () => {
+    await modifier((cx) => modifierCv(cx, cible, { texte: texte! }), 'tout');
+    setTexte(null);
+    return 'Texte du CV enregistré.';
+  });
+  return (
+    <View style={{ gap: 8 }}>
+      <Texte fort>{cible}</Texte>
+      <Texte taille={15} couleur={cv?.fichier ? 'doux' : 'alerte'}>{cv?.fichier ? nom : 'PDF à ajouter'}</Texte>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Bouton titre={cv?.fichier ? 'Remplacer le PDF' : 'Ajouter le PDF'} inactif={occupe} onPress={remplacer} style={{ flex: 1 }} />
+        <Bouton titre={texte === null ? 'Voir le texte' : 'Fermer le texte'} onPress={() => setTexte(texte === null ? actuel : null)} style={{ flex: 1 }} />
+      </View>
+      {message}
+      {texte !== null && <Champ label="Texte lu par Claude" multiline value={texte} onChangeText={setTexte} style={{ minHeight: 160, maxHeight: 320, textAlignVertical: 'top' }} />}
+      {texte !== null && texte !== actuel && <Bouton principal titre="Enregistrer le texte" occupe={occupe} onPress={enregistrer} />}
+    </View>
+  );
+}
+
+function Sauvegarde() {
+  const { exporter, importer } = useDonnees();
+  const { occupe, lancer, message } = useAction();
+  const [recu, setRecu] = useState<string | null>(null);
+  return (
+    <Carte style={{ gap: 12 }}>
+      <Titre>Sauvegarde</Titre>
+      <Texte>Tout est gardé sur ce téléphone seulement. Enregistre une copie dans Google Drive de temps en temps, surtout avant de changer de téléphone.</Texte>
+      <Texte taille={15} couleur="doux">Elle contient ton profil, tes CV et tes candidatures : ne la partage pas.</Texte>
+      <Bouton titre="Sauvegarder mes données" inactif={occupe} onPress={() => lancer(async () => { await partagerSauvegarde(await exporter()); return null; })} />
+      {recu === null ? (
+        <Bouton titre="Reprendre une sauvegarde" inactif={occupe} onPress={() => lancer(async () => { setRecu(await choisirSauvegarde()); return null; })} />
+      ) : (
+        <Bandeau
+          action={
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Bouton titre="Remplacer" occupe={occupe} onPress={() => lancer(async () => { await importer(recu); setRecu(null); return 'Sauvegarde reprise.'; })} style={{ flex: 1 }} />
+              <Bouton titre="Annuler" inactif={occupe} onPress={() => setRecu(null)} style={{ flex: 1 }} />
+            </View>
+          }>
+          Remplacer toutes les données de ce téléphone par celles du fichier ?
+        </Bandeau>
+      )}
+      {message}
+    </Carte>
+  );
+}
+
 export default function EcranProfil() {
   const c = useCouleurs();
-  const { synchro, connexion, brouillon, setBrouillon, enregistrerProfil, activite } = useDonnees();
+  const { synchro, brouillon, setBrouillon, enregistrerProfil, activite } = useDonnees();
   const [recherche, setRecherche] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [reussi, setReussi] = useState(false);
-  if (!synchro) {
-    return (
-      <PageDefilante>
-        <Texte>Ton profil s'affichera après la première connexion au PC.</Texte>
-        <Bouton titre="Connexion au PC" onPress={() => router.push('/connexion')} />
-      </PageDefilante>
-    );
-  }
+  if (!synchro) return null;
 
   const { profil, sources } = synchro;
   const b = brouillon ?? depuis(profil);
-  const changer = (k: Partial<Brouillon>) => {
+  const changer = (k: Partial<Reglage>) => {
     setMessage(null);
     setBrouillon({ ...b, ...k });
   };
@@ -185,6 +284,13 @@ export default function EcranProfil() {
         </Carte>
         {brouillon && enregistrement}
 
+        <Coordonnees profil={profil} />
+
+        <Carte style={{ gap: 16 }}>
+          <Titre>Mes CV</Titre>
+          {profil.cibles.map((x) => <MonCv key={x.nom} cible={x.nom} nom={x.cv} cv={synchro.cvs.find((y) => y.nom === x.cv)} />)}
+        </Carte>
+
         <Carte style={{ gap: 8 }}>
           <Titre>Sites consultés</Titre>
           {sources.map((x) => (
@@ -193,16 +299,12 @@ export default function EcranProfil() {
             </Texte>
           ))}
           {!sources.length && <Texte couleur="doux">Aucune recherche effectuée pour l'instant.</Texte>}
-          {!synchro.services.alertes && <Texte taille={15} couleur="doux">Les alertes LinkedIn, Indeed et France Travail reçues par mail ne sont pas lues : l'autorisation se donne sur le PC.</Texte>}
+          <Texte taille={15} couleur="doux">LinkedIn, Indeed, Asako et France Travail n'autorisent pas la recherche automatique : partage leurs offres vers l'application, ou passe par « Ajouter ».</Texte>
         </Carte>
 
         <Notifications synchro={synchro} />
 
-        <Carte style={{ gap: 10 }}>
-          <Titre>Connexion au PC</Titre>
-          <Texte>{connexion?.adresse}, mis à jour {ilYA(synchro.faite_le)}</Texte>
-          <Bouton titre="Modifier la connexion" onPress={() => router.push('/connexion')} />
-        </Carte>
+        <Sauvegarde />
       </PageDefilante>
     </KeyboardAvoidingView>
   );

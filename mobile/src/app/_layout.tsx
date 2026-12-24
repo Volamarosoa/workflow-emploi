@@ -12,7 +12,7 @@ SplashScreen.preventAutoHideAsync();
 
 function Navigation() {
   const c = useCouleurs();
-  const { pret, connexion } = useDonnees();
+  const { pret, synchro } = useDonnees();
   const [polices, erreurPolices] = useFonts({
     [POLICE.normale]: require('../../assets/polices/DMSans_400Regular.ttf'),
     [POLICE.forte]: require('../../assets/polices/DMSans_600SemiBold.ttf'),
@@ -26,7 +26,7 @@ function Navigation() {
   return (
     <>
       <StatusBar style="dark" />
-      {connexion && <OuvrirDepuisNotification />}
+      {synchro && <OuvrirDepuisNotification />}
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: c.fond },
@@ -36,15 +36,17 @@ function Navigation() {
           headerBackTitle: 'Retour',
           contentStyle: { backgroundColor: c.fond },
         }}>
-        {/* Sans adresse du PC, il n'y a rien à montrer : seul l'écran de connexion est accessible. */}
-        <Stack.Protected guard={!!connexion}>
+        {/* Sans profil, il n'y a rien à montrer : seul l'écran de démarrage est accessible. */}
+        <Stack.Protected guard={!!synchro}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Offres' }} />
           <Stack.Screen name="offre/[id]" options={{ title: 'Offre' }} />
           <Stack.Screen name="candidature/[id]" options={{ title: 'Ma candidature' }} />
           <Stack.Screen name="envoi/[id]" options={{ title: 'Envoi' }} />
           <Stack.Screen name="profil" options={{ title: 'Mon profil' }} />
         </Stack.Protected>
-        <Stack.Screen name="connexion" options={{ title: 'Connexion au PC' }} />
+        <Stack.Protected guard={!synchro}>
+          <Stack.Screen name="demarrage" options={{ title: 'Workflow Emploi' }} />
+        </Stack.Protected>
       </Stack>
     </>
   );

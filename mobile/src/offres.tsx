@@ -5,7 +5,7 @@ import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bandeau, Bouton, BoutonIcone, Carte, Choix, Etiquette, Texte } from './composants';
-import { useDonnees, useListe } from './donnees';
+import { useDonnees, useListe, useMesure } from './donnees';
 import { contrat, echeance, ilYA, incomplete, jour, lienSur, lieu, pluriel } from './format';
 import { LARGEUR, useCouleurs } from './theme';
 import type { Liste, Offre } from './types';
@@ -97,14 +97,14 @@ const VIDES: Record<Liste, string> = {
 export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin: string; liste?: Liste }) {
   const c = useCouleurs();
   const insets = useSafeAreaInsets();
-  const { synchro, activite, erreur, filtres, synchroniser, collecter } = useDonnees();
+  const { synchro, activite, erreur, filtres, collecter } = useDonnees();
   const [periode, setPeriode] = useState<Liste>('nouvelles');
   const [ouvert, setOuvert] = useState(false);
   const liste = imposee ?? periode;
   const { visibles, masquees } = useListe(liste);
   const aVerifier = useListe('a_verifier').visibles.length;
   const aNoter = liste === 'a_noter';
-  const mesure = synchro?.mesure;
+  const mesure = useMesure();
   const notees = visibles.filter((o) => o.pertinente !== null).length;
   const compte = aNoter ? `${pluriel(notees, 'offre')} ${notees > 1 ? 'notées' : 'notée'} sur ${visibles.length}` : pluriel(visibles.length, 'offre') + (masquees ? `, ${masquees} hors filtres` : '');
 
@@ -116,12 +116,12 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
       initialNumToRender={6}
       style={{ backgroundColor: c.fond }}
       contentContainerStyle={[s.page, { paddingTop: insets.top + 16 }]}
-      refreshControl={<RefreshControl refreshing={activite === 'synchro'} onRefresh={synchroniser} tintColor={c.accent} colors={[c.accent]} progressViewOffset={insets.top} />}
+      refreshControl={<RefreshControl refreshing={activite === 'collecte'} onRefresh={collecter} tintColor={c.accent} colors={[c.accent]} progressViewOffset={insets.top} />}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <EnTete debut={debut} fin={fin} />
-          {!!erreur && <Bandeau action={<Bouton titre="Réessayer" onPress={synchroniser} />}>{synchro ? `${erreur} Tu consultes la copie mise à jour ${ilYA(synchro.faite_le)}.` : erreur}</Bandeau>}
-          {synchro && !synchro.profil.personnel && <Bandeau>Le PC utilise le profil d'exemple : les scores ne sont pas les tiens.</Bandeau>}
+          {!!erreur && <Bandeau action={<Bouton titre="Réessayer" onPress={collecter} />}>{erreur}</Bandeau>}
+          {synchro && !synchro.profil.personnel && <Bandeau action={<Bouton titre="Compléter mon profil" onPress={() => router.push('/profil')} />}>Les scores suivent un profil d'exemple, pas le tien.</Bandeau>}
           {!imposee && (
             <View style={s.ligne}>
               <Bouton titre="7 jours" choisi={liste === 'nouvelles'} onPress={() => setPeriode('nouvelles')} style={s.part} />
@@ -130,13 +130,13 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
             </View>
           )}
           {aNoter && <Texte taille={15} couleur="doux">Postulerais-tu à cette offre ? Le score est caché pour ne pas influencer ta réponse.</Texte>}
-          {aNoter && !!mesure?.total && mesure.notees === mesure.total && (
+          {aNoter && !!mesure.total && mesure.notees === mesure.total && (
             <Bandeau succes>{`Tout est noté : ${mesure.haut_pertinentes} des 10 offres les mieux classées te conviennent (objectif : 7), et ${mesure.pertinentes} sur ${mesure.total} en tout.`}</Bandeau>
           )}
           <View style={s.ligne}>
             <Texte taille={15} couleur="doux" style={{ flex: 1 }}>
               {compte}
-              {synchro ? `\nMis à jour ${ilYA(synchro.faite_le)}` : ''}
+              {synchro?.faite_le ? `\nMis à jour ${ilYA(synchro.faite_le)}` : ''}
             </Texte>
             {!imposee && (activite === 'collecte' ? <Texte taille={15} couleur="accent">Recherche…</Texte> : <BoutonIcone nom="actualiser" label="Chercher de nouvelles offres" onPress={collecter} />)}
             {!aNoter && <BoutonIcone nom="filtres" label={ouvert ? 'Fermer les filtres' : 'Ouvrir les filtres'} actif={ouvert || !!filtres.cible || !!filtres.source} onPress={() => setOuvert(!ouvert)} />}
@@ -144,7 +144,7 @@ export function EcranListe({ debut, fin, liste: imposee }: { debut: string; fin:
           {ouvert && !aNoter && <PanneauFiltres />}
         </View>
       }
-      ListEmptyComponent={<Texte couleur="doux" style={{ paddingVertical: 24 }}>{synchro ? VIDES[liste] : activite ? 'Chargement des offres…' : 'Aucune offre sur ce téléphone pour le moment.'}</Texte>}
+      ListEmptyComponent={<Texte couleur="doux" style={{ paddingVertical: 24 }}>{activite === 'collecte' && !synchro?.offres.length ? 'Première recherche en cours, environ une minute…' : VIDES[liste]}</Texte>}
     />
   );
 }

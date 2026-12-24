@@ -1,27 +1,30 @@
-// Ce que partagent l'atelier et l'écran d'envoi.
+// Ce que partagent l'écran de candidature et l'écran d'envoi.
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { Bouton } from './composants';
 import { useDonnees } from './donnees';
+import { atelier as lireAtelier } from './local/candidature.ts';
+import type { Base } from './local/moteur.ts';
 import type { Atelier } from './types';
 
-export const CLAUDE = 240_000; // Claude met souvent 20 à 60 secondes à rédiger.
-
 export function useAtelier(id: number) {
-  const { candidature } = useDonnees();
+  const { modifier } = useDonnees();
   const [atelier, setAtelier] = useState<Atelier | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [occupe, setOccupe] = useState<string | null>(null);
 
   /** Une action à la fois. Rend null si elle échoue, après avoir affiché pourquoi. */
   const agir = useCallback(
-    async (nom: string, chemin: string, corps: unknown = {}, methode?: string, delai?: number): Promise<Atelier | null> => {
+    async (nom: string, travail: (cx: Base) => Promise<unknown>): Promise<Atelier | null> => {
       setOccupe(nom);
       setErreur(null);
       try {
-        const a = await candidature(id, chemin, { corps, methode, delai });
+        const a = await modifier(async (cx) => {
+          await travail(cx);
+          return lireAtelier(cx, id);
+        });
         setAtelier(a);
         return a;
       } catch (e) {
@@ -31,18 +34,11 @@ export function useAtelier(id: number) {
         setOccupe(null);
       }
     },
-    [candidature, id],
+    [modifier, id],
   );
 
   // À chaque retour sur l'écran : les textes ou l'envoi ont pu changer ailleurs.
-  const recharger = useCallback(async (garderErreur = false) => {
-    try {
-      setAtelier(await candidature(id));
-      if (!garderErreur) setErreur(null);
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : String(e));
-    }
-  }, [candidature, id]);
+  const recharger = useCallback(() => agir('lecture', async () => undefined), [agir]);
   useFocusEffect(useCallback(() => { recharger(); }, [recharger]));
 
   return { atelier, erreur, setErreur, occupe, agir, recharger };

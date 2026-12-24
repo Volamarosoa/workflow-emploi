@@ -38,26 +38,28 @@ export type Profil = {
   cibles: { nom: string; cv: string; active: boolean }[];
   competences: { nom: string; preuve: string }[];
   connues: string[];
+  identite: { nom: string; telephone: string; email: string; liens: string[] };
 };
+
+/** `texte` : ce que Claude lit pour rédiger. `fichier` : le PDF est prêt à être joint. */
+export type Cv = { nom: string; texte: string; fichier: boolean };
 
 /** Résultat du tri sur l'échantillon noté. `haut_…` : les 10 offres au meilleur score. */
 export type Mesure = { total: number; notees: number; pertinentes: number; haut_pertinentes: number; haut_non_notees: number };
 
+/** Tout ce que les écrans affichent, lu dans la base du téléphone. */
 export type Synchro = {
-  faite_le: string;
+  faite_le: string | null; // Dernière recherche réussie.
   offres: Offre[];
   a_noter: number[];
-  mesure?: Mesure; // Absente d'une copie faite par une version précédente.
   sources: Source[];
   profil: Profil;
+  cvs: Cv[];
   candidatures: Candidature[];
-  services: Services;
-  en_cours: boolean;
 };
 
 export type Etat = 'a_postuler' | 'envoyee' | 'relance' | 'entretien' | 'refus' | 'acceptee';
 export type Textes = { objet: string; mail: string; lettre: string };
-export type Services = { claude: boolean; gmail: string | null; alertes: boolean; depense: number; plafond: number };
 
 type SuiviCandidature = {
   offre_id: number;
@@ -69,9 +71,9 @@ type SuiviCandidature = {
   note: string;
   modifiee_le: string;
 };
-/** Copie gardée sur le téléphone, avec les derniers textes. */
+/** Avec les derniers textes. */
 export type Candidature = SuiviCandidature & { titre: string; entreprise: string; objet: string | null; mail: string | null; lettre: string | null };
-export type Version = Textes & { id: number; origine: 'claude' | 'chat' | 'toi'; creee_le: string; verification: string[] | null };
+export type Version = Textes & { id: number; origine: 'claude' | 'chat' | 'toi'; creee_le: string };
 export type Echange = { id: number; demande: string; reponse: string; proposition: Textes | null; decision: 'acceptee' | 'refusee' | null };
 
 export type Atelier = {
@@ -83,10 +85,8 @@ export type Atelier = {
   controles: string[];
   adresses: string[];
   signature: string;
-  cv: string | null;
-  services: Services;
+  cv: { nom: string; fichier: boolean; texte: boolean };
 };
 
-export type Connexion = { adresse: string; code: string };
 export type Liste = 'nouvelles' | 'toutes' | 'expirent' | 'a_verifier' | 'a_noter';
 export type Filtres = { score: number; cible: string | null; source: string | null };

@@ -1,0 +1,189 @@
+{
+  "origine": "Profil fictif. Copier ce fichier sous le nom profil.json, puis le remplacer par le sien.",
+  "pays": "Madagascar",
+  "annees_experience": 2,
+  "langues": {
+    "fr": "professionnel",
+    "en": "intermédiaire"
+  },
+  "identite": {
+    "nom": "Prénom NOM",
+    "telephone": "",
+    "email": "prenom.nom@exemple.test",
+    "liens": [
+      "github.com/exemple"
+    ]
+  },
+  "dossier_cv": "donnees/cv",
+  "cibles": {
+    "Data Engineer": {
+      "cv": "CV_data.pdf",
+      "titres": [
+        "data engineer",
+        "analytics engineer",
+        "etl developer",
+        "etl engineer",
+        "data platform",
+        "data warehouse",
+        "bi engineer",
+        "bi developer",
+        "data pipeline",
+        "ingenieur data",
+        "ingenieur donnees",
+        "data ops"
+      ],
+      "titres_proches": [
+        "data analyst",
+        "database",
+        "big data",
+        "data",
+        "business intelligence"
+      ],
+      "missions": [
+        "data pipeline",
+        "pipelines",
+        "data warehouse",
+        "data model",
+        "lakehouse",
+        "data lake",
+        "etl",
+        "elt",
+        "data quality",
+        "orchestration",
+        "dashboard",
+        "star schema",
+        "ingestion",
+        "analytics"
+      ]
+    },
+    "Full Stack": {
+      "cv": "CV_full_stack_qa.pdf",
+      "titres": [
+        "full stack",
+        "fullstack",
+        "react developer",
+        "react engineer",
+        "node developer",
+        "node js developer",
+        "typescript developer",
+        "web developer",
+        "developpeur web",
+        "developpeuse web",
+        "software developer"
+      ],
+      "titres_proches": [
+        "backend",
+        "back end",
+        "frontend",
+        "front end",
+        "software engineer",
+        "developer",
+        "developpeur",
+        "python"
+      ],
+      "missions": [
+        "web application",
+        "web app",
+        "rest api",
+        "apis",
+        "frontend",
+        "front end",
+        "backend",
+        "back end",
+        "user interface",
+        "full stack",
+        "microservices",
+        "features",
+        "database",
+        "internal tools"
+      ]
+    },
+    "QA": {
+      "cv": "CV_full_stack_qa.pdf",
+      "titres": [
+        "qa engineer",
+        "qa automation",
+        "qa tester",
+        "qa analyst",
+        "quality assurance",
+        "test engineer",
+        "test automation",
+        "software tester",
+        "automation tester",
+        "testeur",
+        "testeuse",
+        "sdet",
+        "manual tester"
+      ],
+      "titres_proches": [
+        "qa",
+        "tester",
+        "test",
+        "quality engineer",
+        "automation"
+      ],
+      "missions": [
+        "test cases",
+        "test plan",
+        "regression",
+        "automated tests",
+        "test automation",
+        "bug",
+        "defect",
+        "manual testing",
+        "api testing",
+        "quality assurance",
+        "acceptance",
+        "exploratory"
+      ]
+    }
+  },
+  "competences": {
+    "SQL": "modèles analytiques en production",
+    "Python": "scripts d'ingestion et tests",
+    "dbt": "modèles incrémentaux et tests",
+    "Spark": "traitements par lots",
+    "Airflow": "orchestration quotidienne",
+    "Debezium / CDC": "citée dans le CV",
+    "Modélisation dimensionnelle": "citée dans le CV",
+    "ETL / ELT": "citée dans le CV",
+    "Lakehouse / Data lake": "citée dans le CV",
+    "Qualité des données": "citée dans le CV",
+    "StarRocks": "citée dans le CV",
+    "Superset": "citée dans le CV",
+    "PostgreSQL": "citée dans le CV",
+    "MySQL": "citée dans le CV",
+    "SQL Server": "citée dans le CV",
+    "MongoDB": "citée dans le CV",
+    "Redis": "citée dans le CV",
+    "Pandas": "citée dans le CV",
+    "Kubernetes": "citée dans le CV",
+    "Docker": "citée dans le CV",
+    "Git": "citée dans le CV",
+    "CI/CD": "citée dans le CV",
+    "ELK": "citée dans le CV",
+    "Agile": "citée dans le CV",
+    "React": "citée dans le CV",
+    "React Native": "citée dans le CV",
+    "Next.js": "citée dans le CV",
+    "TypeScript": "citée dans le CV",
+    "JavaScript": "citée dans le CV",
+    "Node.js": "citée dans le CV",
+    "NestJS": "citée dans le CV",
+    "Flask": "citée dans le CV",
+    "Java": "citée dans le CV",
+    "Spring Boot": "citée dans le CV",
+    "C# / .NET": "citée dans le CV",
+    "API REST": "citée dans le CV",
+    "WebSocket": "citée dans le CV",
+    "Tailwind CSS": "citée dans le CV",
+    "Selenium": "citée dans le CV",
+    "Playwright": "citée dans le CV",
+    "Postman": "citée dans le CV",
+    "Tests automatisés": "citée dans le CV",
+    "Tests manuels": "citée dans le CV",
+    "Jira": "citée dans le CV",
+    "RPA": "citée dans le CV",
+    "Web scraping": "citée dans le CV"
+  }
+}

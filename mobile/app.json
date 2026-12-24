@@ -46,20 +46,13 @@
       ],
       "expo-background-task",
       [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ],
-      [
         "expo-notifications",
         {
           "color": "#8e4b62",
           "defaultChannel": "offres"
         }
-      ]
+      ],
+      "expo-mail-composer"
     ],
     "experiments": {
       "typedRoutes": true

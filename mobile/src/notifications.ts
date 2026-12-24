@@ -7,7 +7,8 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import * as base from './base';
-import { telechargerCopie } from './copie';
+import { dejaLu, ranger, synchro } from './local/moteur.ts';
+import { chercher } from './local/sources.ts';
 import { nouveautes, rappels } from './rappels';
 import type { Synchro } from './types';
 
@@ -23,11 +24,13 @@ Notifications.setNotificationHandler({
 // Déclarée au chargement du fichier : Android peut réveiller l'application sans ouvrir d'écran.
 TaskManager.defineTask(TACHE, async () => {
   try {
-    const c = await base.lireConnexion();
     // Application ouverte : elle se met à jour elle-même.
-    if (!c || AppState.currentState === 'active' || !(await base.lireNotifications())) return BackgroundTask.BackgroundTaskResult.Success;
-    const avant = await base.lireSynchro();
-    const apres = await telechargerCopie(c);
+    if (AppState.currentState === 'active' || !(await base.lireNotifications())) return BackgroundTask.BackgroundTaskResult.Success;
+    const cx = await base.base();
+    const avant = await synchro(cx);
+    if (!avant) return BackgroundTask.BackgroundTaskResult.Success;
+    await ranger(cx, await chercher(await dejaLu(cx)));
+    const apres = (await synchro(cx))!;
     await programmer(apres);
     const nouvelles = nouveautes(avant, apres);
     if (nouvelles.length) {
@@ -43,12 +46,12 @@ TaskManager.defineTask(TACHE, async () => {
     }
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
-    return BackgroundTask.BackgroundTaskResult.Failed; // PC éteint ou autre Wi-Fi : nouvel essai plus tard.
+    return BackgroundTask.BackgroundTaskResult.Failed; // Nouvel essai plus tard.
   }
 });
 
 let file: Promise<unknown> = Promise.resolve();
-/** Remplace tous les rappels prévus par ceux de cette copie. */
+/** Remplace tous les rappels prévus par ceux de ces données. */
 export function programmer(s: Synchro): Promise<void> {
   const suite = file.then(async () => {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -72,7 +75,7 @@ export async function activer(s: Synchro): Promise<string | null> {
   if (!granted) return "Le téléphone bloque les notifications. Autorise-les dans les réglages Android de l'application.";
   await base.ecrireNotifications(true);
   await programmer(s);
-  await BackgroundTask.registerTaskAsync(TACHE, { minimumInterval: 6 * 60 });
+  await BackgroundTask.registerTaskAsync(TACHE, { minimumInterval: 12 * 60 });
   return null;
 }
 

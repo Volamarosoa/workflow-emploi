@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { aRelancer, choisir, comparer, contrat, echeance, filtrer, grouper, ilYA, jour, lienMail, lienSur, lieu, lireAdresse, lireDate, lirePartage } from '../src/format.ts';
+import { aRelancer, choisir, comparer, contrat, echeance, filtrer, grouper, ilYA, jour, lienMail, lienSur, lieu, lireDate, lirePartage } from '../src/format.ts';
 import { nouveautes, rappels } from '../src/rappels.ts';
 import type { Candidature, Etat, Offre } from '../src/types.ts';
 
@@ -72,9 +72,6 @@ test('textes et adresses', () => {
   assert.equal(contrat('Full-Time'), 'Temps plein');
   assert.equal(contrat('full_time'), 'Temps plein');
   assert.equal(contrat('CDI'), 'CDI');
-  assert.equal(lireAdresse(' http://192.168.1.5:8010/ '), '192.168.1.5:8010');
-  assert.equal(lireAdresse('192.168.1.5'), '192.168.1.5:8010');
-  assert.equal(lireAdresse('deux mots'), null);
   assert.equal(lienSur('javascript:alert(1)'), false);
 });
 

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bandeau, Bouton, Carte, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
 import { aRelancer, grouper, jour } from '@/format';
+import { changerEtat } from '@/local/candidature.ts';
 import { EnTete } from '@/offres';
 import type { Candidature } from '@/types';
 
@@ -16,10 +17,10 @@ function dates(c: Candidature): string {
 
 export default function Suivi() {
   const insets = useSafeAreaInsets();
-  const { synchro, candidature } = useDonnees();
+  const { synchro, modifier } = useDonnees();
   const [erreur, setErreur] = useState<string | null>(null);
   const groupes = grouper(synchro?.candidatures ?? []);
-  const relancer = (id: number) => candidature(id, '', { corps: { etat: 'relance' }, methode: 'PATCH' }).then(() => setErreur(null), (e: Error) => setErreur(e.message));
+  const relancer = (id: number) => modifier((cx) => changerEtat(cx, id, 'relance')).then(() => setErreur(null), (e: Error) => setErreur(e.message));
   return (
     <PageDefilante haut={insets.top + 16}>
       <EnTete debut="Suivi des" fin="candidatures" />

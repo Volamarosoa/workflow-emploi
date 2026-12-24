@@ -64,7 +64,7 @@ export default function Ajouter() {
     if (probleme) return;
     setEnvoi(true);
     try {
-      const { id } = await ajouterOffre({
+      const id = await ajouterOffre({
         titre: f.titre.trim(), entreprise: f.entreprise.trim(), url: f.url.trim(), lieu: f.lieu.trim() || 'Madagascar', texte: f.texte,
         ...(aCompleter ? { offre_id: aCompleter.id } : {}),
         ...(f.publiee ? { publiee_le: `${lireDate(f.publiee)}T00:00:00Z` } : {}),
