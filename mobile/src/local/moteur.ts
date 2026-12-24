@@ -83,6 +83,8 @@ CREATE TABLE IF NOT EXISTS message_chat (
   decision TEXT CHECK (decision IN ('acceptee', 'refusee')),
   creee_le TEXT NOT NULL
 );
+-- Dollars dépensés par appel à Claude, pour le plafond du mois.
+CREATE TABLE IF NOT EXISTS appel_ia (fait_le TEXT NOT NULL, cout REAL NOT NULL);
 -- contenu : le PDF en base64, à joindre aux mails. texte : ce que Claude lit pour rédiger.
 CREATE TABLE IF NOT EXISTS cv (nom TEXT PRIMARY KEY NOT NULL, texte TEXT NOT NULL DEFAULT '', contenu TEXT);
 `;

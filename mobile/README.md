@@ -29,8 +29,12 @@ Tout est gardé sur le téléphone seulement : désinstaller l'application effac
   LinkedIn, Indeed, Asako et France Travail n'autorisent pas la recherche automatique : utiliser « Partager » ou « Ajouter ».
 - **Notifications**, à activer dans Mon profil : relances et échéances à 9 h ; nouvelles offres à 75 ou plus, cherchées
   environ deux fois par jour, au moment choisi par Android.
-- **Textes** : l'application prépare la demande, à coller dans l'application Claude, puis lit la réponse collée. Aucune clé.
-  La demande contient le CV sans mail ni téléphone.
+- **Chat et rédaction** : avec une clé de la [console Claude](https://platform.claude.com/keys/api-keys), l'application parle
+  directement à l'API Claude. La clé est chiffrée par le téléphone, hors de la base et des sauvegardes. L'application
+  s'arrête à 5 $ par mois (`PLAFOND` dans `src/local/claude.ts`). Les abonnements Max, Ultra et Team
+  [incluent des crédits API](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) ; Pro non.
+- **Sans clé** : l'application prépare la demande, à coller dans l'application Claude, puis lit la réponse collée.
+- Dans les deux cas, la demande contient l'annonce, les compétences et le CV, sans mail ni téléphone.
 - **Envoi** : le mail s'ouvre dans l'application mail du téléphone avec le CV et la lettre en PDF. C'est toi qui l'envoies.
 
 ## Commandes
@@ -44,8 +48,9 @@ Tout est gardé sur le téléphone seulement : désinstaller l'application effac
 ## Organisation
 
 - `src/local/` : le moteur, sans écran. `sources.ts` : sites. `score.ts`, `competences.ts`, `texte.ts` : notation.
-  `moteur.ts` : base, listes, profil, sauvegarde. `candidature.ts`, `redaction.ts` : textes et suivi.
+  `claude.ts` : appel à l'API et plafond. `moteur.ts` : base, listes, profil, sauvegarde. `candidature.ts`, `redaction.ts` : textes et suivi.
 - `src/app/` : écrans (Expo Router). `(tabs)` contient le menu du bas.
 - `src/donnees.tsx` : état partagé. `src/base.ts` : ouverture de SQLite.
+- `src/cle.ts` : clé Claude chiffrée. `src/claude.ts` : lien entre les écrans et Claude.
 - `src/fichiers.ts` : PDF, mail et partage. `src/notifications.ts` : rappels. Les fichiers `.web.ts` servent à l'aperçu.
 - `src/app/+native-intent.ts` : réception d'un partage.

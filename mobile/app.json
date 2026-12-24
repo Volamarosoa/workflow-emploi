@@ -3,7 +3,7 @@
     "name": "Workflow Emploi",
     "slug": "workflow-emploi",
     "scheme": "workflowemploi",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.workflowemploi.app"
+      "package": "com.workflowemploi.app",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -52,7 +53,8 @@
           "defaultChannel": "offres"
         }
       ],
-      "expo-mail-composer"
+      "expo-mail-composer",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

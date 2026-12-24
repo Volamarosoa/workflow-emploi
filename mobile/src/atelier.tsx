@@ -4,8 +4,10 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { Bouton } from './composants';
+import { interroger } from './claude';
 import { useDonnees } from './donnees';
 import { atelier as lireAtelier } from './local/candidature.ts';
+import type { Demande } from './local/claude.ts';
 import type { Base } from './local/moteur.ts';
 import type { Atelier } from './types';
 
@@ -37,11 +39,28 @@ export function useAtelier(id: number) {
     [modifier, id],
   );
 
+  /** Interroge Claude, puis relit la candidature avec sa réponse. */
+  const demander = useCallback(
+    async <T,>(nom: string, preparer: (cx: Base) => Promise<Demande>, ranger: (cx: Base, reponse: T) => Promise<unknown>): Promise<Atelier | null> => {
+      setOccupe(nom);
+      setErreur(null);
+      try {
+        await interroger(modifier, preparer, ranger);
+      } catch (e) {
+        setErreur(e instanceof Error ? e.message : String(e));
+        setOccupe(null);
+        return null;
+      }
+      return agir(nom, async () => undefined);
+    },
+    [modifier, agir],
+  );
+
   // À chaque retour sur l'écran : les textes ou l'envoi ont pu changer ailleurs.
   const recharger = useCallback(() => agir('lecture', async () => undefined), [agir]);
   useFocusEffect(useCallback(() => { recharger(); }, [recharger]));
 
-  return { atelier, erreur, setErreur, occupe, agir, recharger };
+  return { atelier, erreur, setErreur, occupe, agir, demander, recharger };
 }
 
 /** Referme la fiche, la candidature et l'envoi, puis montre l'onglet « Suivi ». */

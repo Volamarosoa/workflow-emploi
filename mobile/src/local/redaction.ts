@@ -1,5 +1,6 @@
-// Demandes à copier dans l'application Claude, lecture de ses réponses, et contrôles gratuits des textes.
+// Demandes à Claude, envoyées par l'application ou copiées à la main, lecture des réponses, et contrôles gratuits des textes.
 import type { Offre, Textes, Echange } from '../types';
+import type { Demande } from './claude.ts';
 import { reperer } from './competences.ts';
 import type { ProfilComplet } from './score.ts';
 import { langue, sansAccents } from './texte.ts';
@@ -42,19 +43,49 @@ export function sources(profil: ProfilComplet, texteCv: string): string {
 // 15 000 caractères couvrent toutes les annonces vues.
 const annonce = (o: Annonce) => `<offre>\nPoste : ${o.titre}\nEntreprise : ${o.entreprise}\nLieu : ${o.lieu}\n\n${o.description.slice(0, 15000)}\n</offre>`;
 
-export function demandeRedaction(o: Annonce, profil: ProfilComplet, texteCv: string, r: Reglages): string {
+const systeme = (profil: ProfilComplet, texteCv: string) => `${REGLES}\n\n${sources(profil, texteCv)}`;
+
+function consigneRedaction(o: Annonce, r: Reglages): string {
   const l = r.langue === 'auto' ? langue(o.description) : r.langue;
-  return [
-    REGLES, sources(profil, texteCv), annonce(o),
-    `Rédige l'objet, le mail et la lettre pour cette offre, en ${LANGUES[l] ?? 'français'}. Ton : ${TONS[r.ton]}. Longueur de la lettre : ${LONGUEURS[r.longueur]}.`,
-    `Réponds avec ${PARTIES_ATTENDUES}. N'ajoute rien avant ni après.`,
-  ].join('\n\n');
+  return `${annonce(o)}\n\nRédige l'objet, le mail et la lettre pour cette offre, en ${LANGUES[l] ?? 'français'}. Ton : ${TONS[r.ton]}. Longueur de la lettre : ${LONGUEURS[r.longueur]}.`;
+}
+
+export const demandeRedaction = (o: Annonce, profil: ProfilComplet, texteCv: string, r: Reglages): string =>
+  [systeme(profil, texteCv), consigneRedaction(o, r), `Réponds avec ${PARTIES_ATTENDUES}. N'ajoute rien avant ni après.`].join('\n\n');
+
+// Avec une clé, l'application envoie elle-même la demande et reçoit une réponse déjà découpée.
+
+const texte = { type: 'string' };
+const objet = (champs: Record<string, object>) => ({ type: 'object', properties: champs, required: Object.keys(champs), additionalProperties: false });
+const BROUILLON = objet({ objet: texte, mail: texte, lettre: texte });
+
+export const appelRedaction = (o: Annonce, profil: ProfilComplet, texteCv: string, r: Reglages): Demande =>
+  ({ systeme: systeme(profil, texteCv), demande: consigneRedaction(o, r), schema: BROUILLON });
+
+export type ReponseChat = { reponse: string; proposition: Textes | null };
+
+/** Les échanges passés tiennent dans un seul message : le brouillon lu par Claude est toujours celui en vigueur. */
+export function appelChat(o: Annonce, profil: ProfilComplet, texteCv: string, v: Textes | undefined, historique: Echange[], message: string): Demande {
+  const passe = historique.slice(-10).map((m) => `Personne : ${m.demande}\nToi : ${m.reponse}${m.decision === 'acceptee' ? ' (proposition acceptée)' : m.decision === 'refusee' ? ' (proposition refusée)' : ''}`).join('\n');
+  return {
+    systeme: systeme(profil, texteCv),
+    demande: [
+      annonce(o),
+      v ? `<brouillon>\n<objet>${v.objet}</objet>\n<mail>\n${v.mail}\n</mail>\n<lettre>\n${v.lettre}\n</lettre>\n</brouillon>` : "Aucun texte n'est encore écrit pour cette offre.",
+      passe && `<echanges>\n${passe}\n</echanges>`,
+      `<demande>\n${message}\n</demande>`,
+      'Réponds à la demande dans « reponse », en français, en deux ou trois phrases. Si elle appelle une modification ou une rédaction des textes, '
+      + 'donne dans « proposition » les trois textes complets, en ne changeant que ce qui est demandé ; la personne acceptera ou refusera. '
+      + 'Sinon, « proposition » vaut null. Si la demande t\'amenait à écrire un fait absent du CV et des compétences, dis-le dans « reponse » et ne l\'écris pas.',
+    ].filter(Boolean).join('\n\n'),
+    schema: objet({ reponse: texte, proposition: { anyOf: [BROUILLON, { type: 'null' }] } }),
+  };
 }
 
 export function demandeModification(o: Annonce, profil: ProfilComplet, texteCv: string, v: Textes, historique: Echange[], message: string): string {
   const passe = historique.slice(-10).map((m) => `- ${m.demande}${m.decision === 'acceptee' ? ' (modification acceptée)' : m.decision === 'refusee' ? ' (modification refusée)' : ''}`).join('\n');
   return [
-    REGLES, sources(profil, texteCv), annonce(o),
+    systeme(profil, texteCv), annonce(o),
     `<brouillon>\nOBJET\n${v.objet}\n\nMAIL\n${v.mail}\n\nLETTRE\n${v.lettre}\n</brouillon>`,
     passe && `<demandes_passees>\n${passe}\n</demandes_passees>`,
     `<demande>\n${message}\n</demande>`,

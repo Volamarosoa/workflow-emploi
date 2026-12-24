@@ -3,6 +3,8 @@ import { KeyboardAvoidingView, Switch, View } from 'react-native';
 
 import { Bandeau, Bouton, BoutonIcone, Carte, Champ, Interrupteur, PageDefilante, Texte, Titre } from '@/composants';
 import { lireNotifications } from '@/base';
+import { useClaude } from '@/claude';
+import { CarteClaude, useAction } from '@/cartes';
 import { useDonnees } from '@/donnees';
 import { choisirPdf, choisirSauvegarde, partagerSauvegarde } from '@/fichiers';
 import { ilYA, pluriel } from '@/format';
@@ -72,25 +74,6 @@ function Competence({ nom, preuve, onChange, onRetirer }: { nom: string; preuve:
       )}
     </View>
   );
-}
-
-/** Une action, son résultat ou son erreur, affichés sur place. */
-function useAction() {
-  const [occupe, setOccupe] = useState(false);
-  const [retour, setRetour] = useState<{ texte: string; succes: boolean } | null>(null);
-  const lancer = async (travail: () => Promise<string | null>) => {
-    setOccupe(true);
-    setRetour(null);
-    try {
-      const texte = await travail();
-      if (texte) setRetour({ texte, succes: true });
-    } catch (e) {
-      setRetour({ texte: e instanceof Error ? e.message : String(e), succes: false });
-    } finally {
-      setOccupe(false);
-    }
-  };
-  return { occupe, lancer, message: retour && <Bandeau succes={retour.succes}>{retour.texte}</Bandeau> };
 }
 
 function Coordonnees({ profil }: { profil: Profil }) {
@@ -182,6 +165,7 @@ function Sauvegarde() {
 export default function EcranProfil() {
   const c = useCouleurs();
   const { synchro, brouillon, setBrouillon, enregistrerProfil, activite } = useDonnees();
+  const claude = useClaude();
   const [recherche, setRecherche] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [reussi, setReussi] = useState(false);
@@ -301,6 +285,8 @@ export default function EcranProfil() {
           {!sources.length && <Texte couleur="doux">Aucune recherche effectuée pour l'instant.</Texte>}
           <Texte taille={15} couleur="doux">LinkedIn, Indeed, Asako et France Travail n'autorisent pas la recherche automatique : partage leurs offres vers l'application, ou passe par « Ajouter ».</Texte>
         </Carte>
+
+        <CarteClaude claude={claude} />
 
         <Notifications synchro={synchro} />
 

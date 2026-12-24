@@ -1,14 +1,16 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
 import { useAtelier, versSuivi } from '@/atelier';
+import { CarteClaude } from '@/cartes';
+import { useClaude } from '@/claude';
 import { Bandeau, Bouton, Carte, Champ, Choix, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
 import { comparer, ETATS, ilYA, jour, nomEtat } from '@/format';
-import { ajouterVersion, changerEtat, collerModification, collerRedaction, decider, noterCandidature, preparerModification, preparerRedaction, retirer } from '@/local/candidature.ts';
-import type { Reglages } from '@/local/redaction.ts';
+import { ajouterVersion, changerEtat, chatDirect, collerModification, collerRedaction, decider, noterCandidature, preparerModification, preparerRedaction, rangerEchange, redactionDirecte, retirer } from '@/local/candidature.ts';
+import type { Reglages, ReponseChat } from '@/local/redaction.ts';
 import type { Atelier, Echange, Textes, Version } from '@/types';
 
 /** Textes modifiés mais pas enregistrés : gardés si l'on quitte l'écran. */
@@ -18,7 +20,7 @@ const LIBELLES: [keyof Textes, string][] = [['objet', 'Objet'], ['mail', 'Mail']
 const ORIGINES: Record<Version['origine'], string> = { claude: 'Rédigée par Claude', chat: 'Modifiée avec Claude', toi: 'Modifiée par toi' };
 const pareils = (a: Textes, b: Textes) => LIBELLES.every(([k]) => a[k] === b[k]);
 
-type Outils = Pick<ReturnType<typeof useAtelier>, 'agir' | 'occupe'>;
+type Outils = Pick<ReturnType<typeof useAtelier>, 'agir' | 'demander' | 'occupe'>;
 
 /** Copier la demande, l'envoyer dans l'application Claude, revenir coller la réponse : aucun compte de plus, aucune clé. */
 function EchangeClaude({ preparer, utiliser, action, occupe, inactif }: { preparer: () => Promise<string>; utiliser: (reponse: string) => Promise<boolean>; action: string; occupe: boolean; inactif?: boolean }) {
@@ -48,7 +50,19 @@ function EchangeClaude({ preparer, utiliser, action, occupe, inactif }: { prepar
   );
 }
 
-function Redaction({ a, agir, occupe, fini }: Outils & { a: Atelier; fini: () => void }) {
+/** Le chemin gratuit, replié quand l'application parle elle-même à Claude. */
+function SansCle({ relie, children }: { relie: boolean; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(false);
+  if (!relie) return children;
+  return (
+    <>
+      <Bouton titre={ouvert ? 'Masquer le copier-coller' : 'Passer par mon application Claude'} onPress={() => setOuvert(!ouvert)} />
+      {ouvert && children}
+    </>
+  );
+}
+
+function Redaction({ a, relie, agir, demander, occupe, fini }: Outils & { a: Atelier; relie: boolean; fini: () => void }) {
   const { modifier } = useDonnees();
   const [reglages, setReglages] = useState<Reglages>({ langue: 'auto', ton: 'naturel', longueur: 'moyenne' });
   const utiliser = async (reponse: string) => {
@@ -56,15 +70,21 @@ function Redaction({ a, agir, occupe, fini }: Outils & { a: Atelier; fini: () =>
     if (r) fini();
     return !!r;
   };
+  const rediger = async () => {
+    if (await demander<Textes>('rediger', (cx) => redactionDirecte(cx, a.offre.id, reglages), (cx, v) => ajouterVersion(cx, a.offre.id, v, 'claude'))) fini();
+  };
   return (
     <Carte style={{ gap: 14 }}>
       <Titre>{a.versions.length ? 'Rédiger une nouvelle version' : 'Rédiger le mail et la lettre'}</Titre>
       <Choix titre="Langue" valeur={reglages.langue} onChange={(langue) => setReglages({ ...reglages, langue })} valeurs={[['auto', "Celle de l'offre"], ['fr', 'Français'], ['en', 'Anglais']]} />
       <Choix titre="Ton" valeur={reglages.ton} onChange={(ton) => setReglages({ ...reglages, ton })} valeurs={[['naturel', 'Naturel'], ['formel', 'Formel'], ['chaleureux', 'Chaleureux']]} />
       <Choix titre="Longueur de la lettre" valeur={reglages.longueur} onChange={(longueur) => setReglages({ ...reglages, longueur })} valeurs={[['courte', 'Courte'], ['moyenne', 'Moyenne'], ['longue', 'Longue']]} />
-      <Texte taille={15} couleur="doux">Claude rédige avec ton propre compte. La demande contient l'annonce et ton CV, sans ton mail ni ton téléphone.</Texte>
+      <Texte taille={15} couleur="doux">La demande contient l'annonce et ton CV, sans ton mail ni ton téléphone.</Texte>
       {!a.cv.texte && <Bandeau action={<Bouton titre="Ouvrir mon profil" onPress={() => router.push('/profil')} />}>Le texte de ton CV est vide : Claude n'aurait que tes compétences. Ajoute-le dans « Mon profil ».</Bandeau>}
-      <EchangeClaude preparer={() => modifier((cx) => preparerRedaction(cx, a.offre.id, reglages))} utiliser={utiliser} action="Utiliser cette réponse" occupe={!!occupe} />
+      {relie && <Bouton principal titre={occupe === 'rediger' ? 'Claude rédige, garde cet écran ouvert…' : 'Rédiger avec Claude'} occupe={occupe === 'rediger'} inactif={!!occupe} onPress={rediger} />}
+      <SansCle relie={relie}>
+        <EchangeClaude preparer={() => modifier((cx) => preparerRedaction(cx, a.offre.id, reglages))} utiliser={utiliser} action="Utiliser cette réponse" occupe={!!occupe} />
+      </SansCle>
     </Carte>
   );
 }
@@ -106,16 +126,19 @@ function Proposition({ m, textes, decider, occupe }: { m: Echange; textes: Texte
 export default function EcranCandidature() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const { modifier } = useDonnees();
-  const { atelier: a, erreur, setErreur, occupe, agir, recharger } = useAtelier(id);
+  const { atelier: a, erreur, setErreur, occupe, agir, demander, recharger } = useAtelier(id);
+  const claude = useClaude();
+  const { relie } = claude;
   const [volet, setVolet] = useState<'textes' | 'chat' | 'suivi'>('textes');
   const [saisie, setSaisie] = useState<Textes | null>(enCours.get(id) ?? null);
   const [redaction, setRedaction] = useState(false);
   const [versions, setVersions] = useState(false);
   const [message, setMessage] = useState('');
+  const [attente, setAttente] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [retrait, setRetrait] = useState(false);
 
-  if (!a) {
+  if (!a || relie === null) {
     return (
       <PageDefilante>
         {erreur ? <Bandeau action={<Bouton titre="Réessayer" onPress={() => recharger()} />}>{erreur}</Bandeau> : <Texte couleur="doux">Chargement…</Texte>}
@@ -142,6 +165,14 @@ export default function EcranCandidature() {
   const puis = async (suite: () => unknown) => {
     if (!modifie || (await enregistrer())) await suite();
   };
+  const envoyer = () => puis(async () => {
+    const demande = message.trim();
+    setAttente(demande);
+    setMessage('');
+    const r = await demander<ReponseChat>('chat', (cx) => chatDirect(cx, id, demande), (cx, x) => rangerEchange(cx, id, demande, x));
+    if (!r) setMessage((nouveau) => nouveau || demande); // La demande n'est pas perdue si Claude n'a pas répondu.
+    setAttente(null);
+  });
   const supprimer = async () => {
     try {
       await modifier((cx) => retirer(cx, id));
@@ -160,12 +191,12 @@ export default function EcranCandidature() {
         <Texte couleur="doux">{a.offre.entreprise}{c ? ` · ${nomEtat(c.etat)}` : ''}</Texte>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        {([['textes', 'Textes'], ['chat', 'Modifier'], ['suivi', 'Suivi']] as const).map(([v, t]) => <Bouton key={v} titre={t} choisi={volet === v} onPress={() => setVolet(v)} style={{ flex: 1 }} />)}
+        {([['textes', 'Textes'], ['chat', 'Chat'], ['suivi', 'Suivi']] as const).map(([v, t]) => <Bouton key={v} titre={t} choisi={volet === v} onPress={() => setVolet(v)} style={{ flex: 1 }} />)}
       </View>
 
       {volet === 'textes' && (
         <>
-          {(!derniere || redaction) && <Redaction a={a} occupe={occupe} fini={() => { ecrire(null); setRedaction(false); }} agir={async (...p) => { let r: Atelier | null = null; await puis(async () => { r = await agir(...p); }); return r; }} />}
+          {(!derniere || redaction) && <Redaction a={a} relie={relie} occupe={occupe} fini={() => { ecrire(null); setRedaction(false); }} agir={async (...p) => { let r: Atelier | null = null; await puis(async () => { r = await agir(...p); }); return r; }} demander={async (...p) => { let r: Atelier | null = null; await puis(async () => { r = await demander(...p); }); return r; }} />}
           {bandeau}
           {(derniere || saisie) ? (
             <>
@@ -194,7 +225,8 @@ export default function EcranCandidature() {
 
       {volet === 'chat' && (
         <>
-          <Texte couleur="doux">{derniere ? 'Demande une modification, par exemple « plus court », « insiste sur Spark » ou « traduis en anglais ». Rien ne change sans ton accord.' : 'Écris d’abord le mail et la lettre dans « Textes ».'}</Texte>
+          <Texte couleur="doux">{derniere || relie ? 'Pose une question sur l’offre ou demande une modification : « plus court », « insiste sur Spark », « traduis en anglais ». Tes textes ne changent pas sans ton accord.' : 'Écris d’abord le mail et la lettre dans « Textes », ou relie Claude pour discuter ici.'}</Texte>
+          {!relie && <CarteClaude claude={claude} />}
           {a.messages.map((m) => (
             <View key={m.id} style={{ gap: 8 }}>
               <Texte fort>{m.demande}</Texte>
@@ -204,11 +236,18 @@ export default function EcranCandidature() {
               </Carte>
             </View>
           ))}
+          {attente && (
+            <View style={{ gap: 8 }}>
+              <Texte fort>{attente}</Texte>
+              <Texte accessibilityLiveRegion="polite" couleur="doux">Claude répond. Garde l'application ouverte…</Texte>
+            </View>
+          )}
           {bandeau}
-          {derniere && (
+          {(derniere || relie) && (
             <Carte style={{ gap: 14 }}>
-              <Champ label="Ta demande" multiline value={message} onChangeText={setMessage} style={{ minHeight: 80, textAlignVertical: 'top' }} />
-              <EchangeClaude
+              <Champ label={relie ? 'Ton message' : 'Ta demande'} multiline maxLength={4000} value={message} onChangeText={setMessage} style={{ minHeight: 80, textAlignVertical: 'top' }} />
+              {relie && <Bouton principal titre="Envoyer" occupe={!!attente} inactif={!!occupe || !message.trim()} onPress={envoyer} />}
+              {derniere && <SansCle relie={relie}><EchangeClaude
                 preparer={async () => {
                   if (modifie && !(await enregistrer())) throw new Error("Tes modifications n'ont pas pu être enregistrées.");
                   return modifier((cx) => preparerModification(cx, id, message.trim()));
@@ -222,7 +261,7 @@ export default function EcranCandidature() {
                 action="Voir la proposition"
                 occupe={!!occupe}
                 inactif={!message.trim()}
-              />
+              /></SansCle>}
             </Carte>
           )}
         </>

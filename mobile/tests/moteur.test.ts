@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { mesurer } from '../src/format.ts';
-import { ajouterVersion, atelier, changerEtat, collerModification, collerRedaction, decider, envoiCommence, preparerModification, preparerRedaction, retirer, suivi } from '../src/local/candidature.ts';
+import { ajouterVersion, atelier, changerEtat, chatDirect, collerModification, collerRedaction, decider, envoiCommence, preparerModification, preparerRedaction, rangerEchange, retirer, suivi } from '../src/local/candidature.ts';
+import { appeler, depense, noterDepense, verifierCle, verifierPlafond } from '../src/local/claude.ts';
 import { reperer } from '../src/local/competences.ts';
 import { ajouter, dejaLu, lireSauvegarde, modifierCv, modifierIdentite, modifierProfil, ranger, restaurer, retour, sauvegarder, synchro } from '../src/local/moteur.ts';
-import { lettreHtml, lireReponse, nomLettre, signaler, sources } from '../src/local/redaction.ts';
+import { lettreHtml, lireReponse, nomLettre, signaler, sources, type ReponseChat } from '../src/local/redaction.ts';
 import { noter, type ProfilComplet } from '../src/local/score.ts';
 import { eligibilite, type OffreRecue } from '../src/local/sources.ts';
 import { dateLimite, htmlVersTexte, iso, lireInstant } from '../src/local/texte.ts';
@@ -186,4 +187,58 @@ test('la sauvegarde rend exactement les mêmes données', async () => {
   abime.tables.retour.push([99999, 1, 'x']);
   await assert.rejects(restaurer(autre, abime));
   assert.equal((await synchro(autre))!.offres.length, 2);
+});
+
+test('Claude en direct : demande, coût, proposition et plafond', async () => {
+  const cx = await ouvrir(PROFIL);
+  await modifierCv(cx, 'Data Engineer', { texte: 'Pipeline dbt. moi@exemple.test' });
+  const id = await ajouter(cx, { titre: 'Data Engineer', entreprise: 'Essai', url: 'https://exemple.test/claude', lieu: 'Madagascar', texte: 'Nous cherchons un Data Engineer avec Python, SQL et dbt à Antananarivo.' });
+  const recus: { url: string; init: RequestInit }[] = [];
+  let suivante: () => Response;
+  const vrai = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit) => { recus.push({ url, init }); return suivante(); }) as typeof fetch;
+  const reponse = (contenu: unknown, fin = 'end_turn') => () => Response.json({ model: 'claude-opus-5-6', stop_reason: fin, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify(contenu) }], usage: { input_tokens: 1000, output_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 0 } });
+  const noter = (d: number) => noterDepense(cx, d);
+  const demande = await chatDirect(cx, id, 'Écris une lettre courte');
+  try {
+    suivante = reponse({ reponse: 'Voici.', proposition: { objet: 'Candidature', mail: 'Bonjour', lettre: 'Madame, Monsieur' } });
+    await rangerEchange(cx, id, 'Écris une lettre courte', await appeler<ReponseChat>('sk-ant-essai', demande, noter));
+    const corps = JSON.parse(recus[0].init.body as string);
+    assert.equal(recus[0].url, 'https://api.anthropic.com/v1/messages');
+    assert.equal((recus[0].init.headers as Record<string, string>)['x-api-key'], 'sk-ant-essai');
+    assert.ok(!JSON.stringify(corps).includes('moi@exemple.test') && !('temperature' in corps));
+    assert.ok(Math.abs((await depense(cx)) - 0.034) < 1e-9);
+
+    let a = await atelier(cx, id);
+    assert.equal(a.versions.length, 0);
+    await decider(cx, id, a.messages[0].id, true);
+    a = await atelier(cx, id);
+    assert.equal(a.versions[0].lettre, 'Madame, Monsieur');
+    assert.ok((await chatDirect(cx, id, 'Plus court')).demande.includes('Toi : Voici. (proposition acceptée)'));
+
+    suivante = reponse({ reponse: 'Non.', proposition: null });
+    await rangerEchange(cx, id, 'Une question', await appeler<ReponseChat>('sk-ant-essai', demande, noter));
+    assert.equal((await atelier(cx, id)).messages[1].proposition, null);
+
+    const avant = await depense(cx);
+    for (const fin of ['schema_enforcement_failed', 'max_tokens']) {
+      suivante = reponse({}, fin);
+      await assert.rejects(appeler('sk-ant-essai', demande, noter), /incomplète/);
+    }
+    suivante = reponse({}, 'refusal');
+    await assert.rejects(appeler('sk-ant-essai', demande, noter), /refusé/);
+    assert.ok((await depense(cx)) > avant); // Une réponse inutilisable a quand même été payée.
+    suivante = () => new Response('{"error":{"message":"Your credit balance is too low"}}', { status: 400 });
+    await assert.rejects(appeler('sk-ant-essai', demande, noter), /plus de crédit/);
+    suivante = () => new Response('{}', { status: 401 });
+    await assert.rejects(verifierCle('sk-ant-essai'), /refusée/);
+    suivante = () => { throw new TypeError('Network request failed'); };
+    await assert.rejects(appeler('sk-ant-essai', demande, noter), /coupée/);
+  } finally {
+    globalThis.fetch = vrai;
+  }
+  await verifierPlafond(cx);
+  await noterDepense(cx, 5);
+  await assert.rejects(verifierPlafond(cx), /plafond de 5 \$/);
+  assert.ok(!JSON.stringify(await sauvegarder(cx)).includes('sk-ant'));
 });

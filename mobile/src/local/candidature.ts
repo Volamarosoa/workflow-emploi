@@ -1,7 +1,8 @@
 // Candidatures : versions des textes, demandes à Claude, envoi et suivi.
 import type { Atelier, Candidature, Echange, Etat, Offre, Textes, Version } from '../types';
 import { lireProfil, maintenant, type Base } from './moteur.ts';
-import { adresses, demandeModification, demandeRedaction, lireReponse, signaler, signature, sources, type Reglages } from './redaction.ts';
+import type { Demande } from './claude.ts';
+import { adresses, appelChat, appelRedaction, demandeModification, demandeRedaction, lireReponse, signaler, signature, sources, type Reglages, type ReponseChat } from './redaction.ts';
 import type { ProfilComplet } from './score.ts';
 import { iso } from './texte.ts';
 
@@ -63,24 +64,35 @@ export async function ajouterVersion(cx: Base, id: number, v: Textes, origine: V
   ]);
 }
 
-export async function preparerRedaction(cx: Base, id: number, r: Reglages): Promise<string> {
+/** Ce que Claude lit pour toute demande : l'annonce, le profil et le texte du CV. */
+async function contexte(cx: Base, id: number) {
   const [o, profil] = [await lireOffre(cx, id), await lireProfil(cx)];
-  return demandeRedaction(o, profil, (await lireCv(cx, profil, o.cible)).texte, r);
+  return [o, profil, (await lireCv(cx, profil, o.cible)).texte] as const;
 }
+
+export const preparerRedaction = async (cx: Base, id: number, r: Reglages): Promise<string> => demandeRedaction(...(await contexte(cx, id)), r);
+export const redactionDirecte = async (cx: Base, id: number, r: Reglages): Promise<Demande> => appelRedaction(...(await contexte(cx, id)), r);
+export const chatDirect = async (cx: Base, id: number, message: string): Promise<Demande> =>
+  appelChat(...(await contexte(cx, id)), (await lireVersions(cx, id))[0], await lireMessages(cx, id), message);
 
 export const collerRedaction = async (cx: Base, id: number, texte: string) => ajouterVersion(cx, id, lireReponse(texte), 'claude');
 
 export async function preparerModification(cx: Base, id: number, message: string): Promise<string> {
-  const [o, profil, [derniere]] = [await lireOffre(cx, id), await lireProfil(cx), await lireVersions(cx, id)];
+  const [derniere] = await lireVersions(cx, id);
   if (!derniere) throw new Error("Il n'y a pas encore de texte à modifier.");
-  return demandeModification(o, profil, (await lireCv(cx, profil, o.cible)).texte, derniere, await lireMessages(cx, id), message);
+  return demandeModification(...(await contexte(cx, id)), derniere, await lireMessages(cx, id), message);
 }
 
 /** La réponse devient une proposition : rien ne change sans accord. */
 export async function collerModification(cx: Base, id: number, message: string, texte: string): Promise<void> {
   const { avant, ...proposition } = lireReponse(texte);
+  await rangerEchange(cx, id, message, { reponse: avant, proposition });
+}
+
+export async function rangerEchange(cx: Base, id: number, message: string, r: ReponseChat): Promise<void> {
+  const complete = r.proposition && [r.proposition.objet, r.proposition.mail, r.proposition.lettre].every((t) => t.trim());
   await creer(cx, id);
-  await cx.runAsync('INSERT INTO message_chat (offre_id, demande, reponse, proposition, creee_le) VALUES (?, ?, ?, ?, ?)', [id, message.trim(), avant, JSON.stringify(proposition), maintenant()]);
+  await cx.runAsync('INSERT INTO message_chat (offre_id, demande, reponse, proposition, creee_le) VALUES (?, ?, ?, ?, ?)', [id, message.trim(), r.reponse.trim(), complete ? JSON.stringify(r.proposition) : null, maintenant()]);
 }
 
 export async function decider(cx: Base, id: number, messageId: number, accepter: boolean): Promise<void> {
