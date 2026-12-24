@@ -47,6 +47,44 @@ CREATE TABLE IF NOT EXISTS collecte (
     recues INTEGER NOT NULL,
     erreur TEXT
 );
+CREATE TABLE IF NOT EXISTS candidature (
+    offre_id INTEGER PRIMARY KEY REFERENCES offre(id) ON DELETE CASCADE,
+    etat TEXT NOT NULL DEFAULT 'a_postuler'
+        CHECK (etat IN ('a_postuler', 'envoyee', 'relance', 'entretien', 'refus', 'acceptee')),
+    destinataire TEXT NOT NULL DEFAULT '',
+    -- 'en_cours' qui dure : Gmail n'a pas répondu, on ne sait pas si le mail est parti.
+    envoi TEXT NOT NULL DEFAULT '' CHECK (envoi IN ('', 'en_cours', 'fait')),
+    envoyee_le TEXT,
+    relance_le TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    modifiee_le TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS brouillon_version (
+    id INTEGER PRIMARY KEY,
+    offre_id INTEGER NOT NULL REFERENCES candidature(offre_id) ON DELETE CASCADE,
+    objet TEXT NOT NULL,
+    mail TEXT NOT NULL,
+    lettre TEXT NOT NULL,
+    origine TEXT NOT NULL CHECK (origine IN ('claude', 'chat', 'toi')),
+    creee_le TEXT NOT NULL,
+    verification TEXT  -- NULL : pas encore relue par Claude. Sinon, liste des phrases sans preuve.
+);
+CREATE TABLE IF NOT EXISTS message_chat (
+    id INTEGER PRIMARY KEY,
+    offre_id INTEGER NOT NULL REFERENCES candidature(offre_id) ON DELETE CASCADE,
+    demande TEXT NOT NULL,
+    reponse TEXT NOT NULL,
+    proposition TEXT,
+    decision TEXT CHECK (decision IN ('acceptee', 'refusee')),
+    creee_le TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS appel_ia (
+    fait_le TEXT NOT NULL,
+    modele TEXT NOT NULL,
+    lus INTEGER NOT NULL,
+    ecrits INTEGER NOT NULL,
+    cout REAL NOT NULL
+);
 """
 
 

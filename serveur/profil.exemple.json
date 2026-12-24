@@ -6,6 +6,15 @@
     "fr": "professionnel",
     "en": "intermédiaire"
   },
+  "identite": {
+    "nom": "Prénom NOM",
+    "telephone": "",
+    "email": "prenom.nom@exemple.test",
+    "liens": [
+      "github.com/exemple"
+    ]
+  },
+  "dossier_cv": "donnees/cv",
   "cibles": {
     "Data Engineer": {
       "cv": "CV_data.pdf",
