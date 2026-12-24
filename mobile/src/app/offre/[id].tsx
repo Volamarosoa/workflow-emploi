@@ -1,10 +1,10 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Bandeau, Bouton, Carte, Etiquette, PageDefilante, Texte } from '@/composants';
+import { Bandeau, Bouton, Carte, Etiquette, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
-import { contrat, echeance, jour, lienSur, lieu } from '@/format';
+import { contrat, echeance, jour, lienSur, lieu, nomEtat } from '@/format';
 import { BoutonsNote } from '@/offres';
 import { useCouleurs } from '@/theme';
 import type { Critere, Offre } from '@/types';
@@ -43,8 +43,6 @@ function Manques({ titre, lignes }: { titre: string; lignes: Offre['score']['man
   );
 }
 
-const Titre = ({ children }: { children: string }) => <Texte fort taille={19} accessibilityRole="header">{children}</Texte>;
-
 export default function Fiche() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { synchro } = useDonnees();
@@ -59,6 +57,7 @@ export default function Fiche() {
     );
   }
   const { score } = o;
+  const candidature = synchro?.candidatures.find((x) => x.offre_id === o.id);
   const longue = o.description.length > 900;
   const ouvrir = (url: string) => Linking.openURL(url).catch(() => setEchec("Impossible d'ouvrir le site de l'annonce."));
 
@@ -70,6 +69,9 @@ export default function Fiche() {
         <Texte couleur="doux">{[o.entreprise, lieu(o), contrat(o.contrat)].filter(Boolean).join(' · ')}</Texte>
         <Texte couleur="doux">{o.publiee_le ? `Publiée le ${jour(o.publiee_le)}` : 'Date de publication inconnue'}. {echeance(o)}.</Texte>
       </View>
+
+      {candidature && <Texte fort couleur="violet">Candidature : {nomEtat(candidature.etat).toLowerCase()}</Texte>}
+      <Bouton principal titre={candidature ? 'Ouvrir ma candidature' : 'Préparer ma candidature'} onPress={() => router.push({ pathname: '/candidature/[id]', params: { id: o.id } })} />
 
       {score.alertes.map((a) => <Etiquette key={a}>{a}</Etiquette>)}
 
@@ -106,8 +108,8 @@ export default function Fiche() {
 
       <BoutonsNote offre={o} />
       {echec && <Bandeau>{echec}</Bandeau>}
-      {o.liens.filter((l) => lienSur(l.url)).map((l, i) => (
-        <Bouton key={l.source} principal={i === 0} titre={l.source === 'Ajout manuel' ? "Ouvrir l'annonce" : `Voir sur ${l.source}`} onPress={() => ouvrir(l.url)} />
+      {o.liens.filter((l) => lienSur(l.url)).map((l) => (
+        <Bouton key={l.source} titre={l.source === 'Ajout manuel' ? "Ouvrir l'annonce" : `Voir sur ${l.source}`} onPress={() => ouvrir(l.url)} />
       ))}
     </PageDefilante>
   );

@@ -38,6 +38,8 @@ function Navigation() {
         <Stack.Protected guard={!!connexion}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Offres' }} />
           <Stack.Screen name="offre/[id]" options={{ title: 'Offre' }} />
+          <Stack.Screen name="candidature/[id]" options={{ title: 'Ma candidature' }} />
+          <Stack.Screen name="envoi/[id]" options={{ title: 'Envoi' }} />
           <Stack.Screen name="profil" options={{ title: 'Mon profil' }} />
         </Stack.Protected>
         <Stack.Screen name="connexion" options={{ title: 'Connexion au PC' }} />
