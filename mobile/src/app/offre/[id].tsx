@@ -1,11 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Bandeau, Bouton, Carte, Etiquette, PageDefilante, Texte, Titre } from '@/composants';
+import { Bouton, Carte, Etiquette, PageDefilante, Texte, Titre } from '@/composants';
 import { useDonnees } from '@/donnees';
-import { contrat, echeance, incomplete, jour, lienSur, lieu, nomEtat } from '@/format';
-import { BoutonsNote } from '@/offres';
+import { contrat, echeance, incomplete, jour, lieu, nomEtat } from '@/format';
+import { BoutonsNote, LiensAnnonce } from '@/offres';
 import { useCouleurs } from '@/theme';
 import type { Critere, Offre } from '@/types';
 
@@ -47,7 +47,6 @@ export default function Fiche() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { synchro } = useDonnees();
   const [entiere, setEntiere] = useState(false);
-  const [echec, setEchec] = useState<string | null>(null);
   const o = synchro?.offres.find((x) => x.id === Number(id));
   if (!o) {
     return (
@@ -59,7 +58,6 @@ export default function Fiche() {
   const { score } = o;
   const candidature = synchro?.candidatures.find((x) => x.offre_id === o.id);
   const longue = o.description.length > 900;
-  const ouvrir = (url: string) => Linking.openURL(url).catch(() => setEchec("Impossible d'ouvrir le site de l'annonce."));
 
   return (
     <PageDefilante>
@@ -74,9 +72,8 @@ export default function Fiche() {
         <Carte style={{ gap: 12 }}>
           <Titre>Annonce à compléter</Titre>
           <Texte>Cette offre vient d'un mail d'alerte, qui ne contient pas l'annonce. Ouvre-la, copie son texte, puis colle-le ici pour calculer ton score.</Texte>
-          {o.liens.filter((l) => lienSur(l.url)).map((l) => <Bouton key={l.source} titre={`Voir sur ${l.source}`} onPress={() => ouvrir(l.url)} />)}
+          <LiensAnnonce offre={o} />
           <Bouton principal titre="Coller l'annonce" onPress={() => router.push({ pathname: '/ajouter', params: { offre: o.id } })} />
-          {echec && <Bandeau>{echec}</Bandeau>}
         </Carte>
       )}
 
@@ -118,10 +115,7 @@ export default function Fiche() {
       </Carte>
 
       <BoutonsNote offre={o} />
-      {echec && <Bandeau>{echec}</Bandeau>}
-      {o.liens.filter((l) => lienSur(l.url)).map((l) => (
-        <Bouton key={l.source} titre={l.source === 'Ajout manuel' ? "Ouvrir l'annonce" : `Voir sur ${l.source}`} onPress={() => ouvrir(l.url)} />
-      ))}
+      <LiensAnnonce offre={o} />
       </>}
     </PageDefilante>
   );

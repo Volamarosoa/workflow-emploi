@@ -1,12 +1,12 @@
 // Écran de liste partagé par les onglets, et carte d'une offre.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Bandeau, Bouton, BoutonIcone, Carte, Choix, Etiquette, Texte } from './composants';
 import { useDonnees, useListe } from './donnees';
-import { contrat, echeance, ilYA, incomplete, jour, lieu, pluriel } from './format';
+import { contrat, echeance, ilYA, incomplete, jour, lienSur, lieu, pluriel } from './format';
 import { LARGEUR, useCouleurs } from './theme';
 import type { Liste, Offre } from './types';
 
@@ -33,6 +33,19 @@ export function BoutonsNote({ offre }: { offre: Offre }) {
   );
 }
 
+/** Ouvre l'annonce sur son site d'origine. */
+export function LiensAnnonce({ offre }: { offre: Offre }) {
+  const [echec, setEchec] = useState(false);
+  return (
+    <>
+      {offre.liens.filter((l) => lienSur(l.url)).map((l) => (
+        <Bouton key={l.source} titre={l.source === 'Ajout manuel' ? "Voir l'annonce d'origine" : `Voir l'annonce sur ${l.source}`} onPress={() => Linking.openURL(l.url).then(() => setEchec(false), () => setEchec(true))} />
+      ))}
+      {echec && <Bandeau>Impossible d'ouvrir le site de l'annonce.</Bandeau>}
+    </>
+  );
+}
+
 function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
   const atouts = o.score.atouts.slice(0, 4).map((a) => a.competence).join(', ');
   return (
@@ -54,6 +67,7 @@ function CarteOffre({ offre: o, aNoter }: { offre: Offre; aNoter: boolean }) {
         {incomplete(o) ? <Texte taille={15} fort couleur="violet">Reçue par mail : colle l'annonce pour calculer le score</Texte> : !!o.score.alertes[0] && <Etiquette>{o.score.alertes[0]}</Etiquette>}
         {!aNoter && o.pertinente !== null && <Texte taille={14} fort couleur="violet">{o.pertinente ? 'Notée pertinente' : 'Notée « pas pour moi »'}</Texte>}
       </Pressable>
+      <LiensAnnonce offre={o} />
       {aNoter && <BoutonsNote offre={o} />}
     </Carte>
   );
