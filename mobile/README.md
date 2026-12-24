@@ -1,4 +1,4 @@
-# Application mobile (étape 2 : profil, listes, fiche)
+# Application mobile (offres, profil, candidatures et suivi)
 
 Expo SDK 58, TypeScript, SQLite. Les offres viennent du [serveur](../serveur/README.md) installé sur le PC ;
 le téléphone en garde une copie et reste utilisable sans réseau.
@@ -25,6 +25,7 @@ autorise Python et Node sur ce type de réseau. Ne pas utiliser `--telephone` su
 ## Organisation
 
 - `src/app/` : écrans (Expo Router). `(tabs)` contient le menu du bas.
+- `src/app/candidature/` : textes, chat et suivi d'une candidature. `src/app/envoi/` : dernier contrôle avant l'envoi.
 - `src/donnees.tsx` : état partagé et synchronisation. `src/base.ts` : SQLite. `src/api.ts` : appels au PC.
 - `src/format.ts` : dates, listes et filtres, sans dépendance à l'écran.
 - `src/theme.ts` : couleurs et polices.

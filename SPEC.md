@@ -1,6 +1,6 @@
 # Workflow Emploi : spécification v0.3
 
-Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres ; étape 2 codée, à essayer sur le téléphone. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
+Date : 24 décembre 2026. Statut : étape 1 codée, en attente de la mesure sur 50 offres ; étape 2 codée, à essayer sur le téléphone ; étape 3 codée, à essayer avec une vraie clé Claude et un vrai compte Gmail. L'import de CV dans l'application et la connexion Google sont reportés : ils demandent la clé API Claude et un projet Google. La proximité des missions utilise pour l'instant des mots-clés, pas encore le modèle d'embeddings.
 
 ## 1. Objectif
 
@@ -209,7 +209,7 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 ## 9. Écrans
 
 1. **Inscription** : Google → documents → vérification du profil → cibles et préférences.
-2. **Offres** : menu fixe en bas (Offres, Expirent, Ajouter, À vérifier, À noter), avec icônes et compteurs.
+2. **Offres** : menu fixe en bas (Offres, Expirent, Ajouter, Suivi, À noter), avec icônes et compteurs. « À vérifier » est un filtre de l'onglet Offres.
 3. **Fiche** : score, atouts, manques, annonce, bouton « Préparer ma candidature ».
 4. **Atelier** : mail et lettre, chat, versions, envoi.
 5. **Suivi** : candidatures par état.
