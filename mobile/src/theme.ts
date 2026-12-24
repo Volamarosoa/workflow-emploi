@@ -1,6 +1,7 @@
-// Fond blanc et violet du portfolio, quel que soit le thème du téléphone. DM Sans partout, jamais d'italique.
+// Fond blanc, avec les deux violets du portfolio (`violet` et `violetSoft`), quel que soit le thème du téléphone.
+// DM Sans partout, jamais d'italique.
 const couleurs = {
-  fond: '#ffffff', surface: '#ffffff', encre: '#2a1f2d', doux: '#6f6270', trait: '#e3dcea', violet: '#5e4580', violetPale: '#f3eff8', surViolet: '#ffffff',
+  fond: '#ffffff', surface: '#ffffff', encre: '#2a1f2d', doux: '#6f6270', trait: '#e3dcea', violet: '#7a5aa6', violetPale: '#efe8f5', surViolet: '#ffffff',
   // Le rose est réservé aux avertissements, pour qu'ils ne se confondent pas avec le reste.
   alerte: '#8e4b62', alertePale: '#f7e9ec',
 };

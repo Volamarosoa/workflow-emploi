@@ -217,7 +217,7 @@ Application Claude ──MCP (V2)──┘   ├──> API Claude │
 
 Dans l'application, le profil s'ouvre par l'icône en haut à droite de chaque onglet.
 
-**Charte graphique** : celle du portfolio. Fond blanc, encre prune et violet pour tout ce qui est mis en valeur, les
+**Charte graphique** : celle du portfolio. Fond blanc, encre prune et violet principal du portfolio (`#7a5aa6`, `#efe8f5` en fond) pour tout ce qui est mis en valeur, les
 actions et les liens ; rose pour les seuls avertissements ; DM Sans partout, sans italique (demande de lisibilité). Fond blanc même
 quand le téléphone est en thème sombre.
 

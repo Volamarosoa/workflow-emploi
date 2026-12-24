@@ -41,19 +41,18 @@ export function Icone({ nom, couleur, taille = 24 }: { nom: keyof typeof TRACES;
 
 type PropsBouton = { titre: string; onPress: () => void; principal?: boolean; choisi?: boolean; inactif?: boolean; occupe?: boolean; style?: StyleProp<ViewStyle> };
 
-/** `choisi` en fait un bouton à deux états, annoncé comme tel par le lecteur d'écran. */
+/** `choisi` en fait un bouton à deux états, annoncé comme tel par le lecteur d'écran. Seule l'action principale est en violet plein. */
 export function Bouton({ titre, onPress, principal, choisi, inactif, occupe, style }: PropsBouton) {
   const c = useCouleurs();
-  const plein = principal || choisi;
   return (
     <Pressable
       onPress={onPress}
       disabled={inactif || occupe}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(inactif || occupe), busy: !!occupe, ...(choisi === undefined ? {} : { selected: choisi }) }}
-      style={({ pressed }) => [s.bouton, { backgroundColor: plein ? c.violet : c.surface, borderColor: plein ? c.violet : c.trait, opacity: inactif || occupe ? 0.6 : pressed ? 0.8 : 1 }, style]}>
-      {occupe && <ActivityIndicator size="small" color={plein ? c.surViolet : c.violet} />}
-      <Texte fort taille={15} couleur={plein ? 'surViolet' : 'encre'} style={{ textAlign: 'center' }}>{titre}</Texte>
+      style={({ pressed }) => [s.bouton, { backgroundColor: principal ? c.violet : choisi ? c.violetPale : c.surface, borderColor: principal || choisi ? c.violet : c.trait, opacity: inactif || occupe ? 0.6 : pressed ? 0.8 : 1 }, style]}>
+      {occupe && <ActivityIndicator size="small" color={principal ? c.surViolet : c.violet} />}
+      <Texte fort taille={15} couleur={principal ? 'surViolet' : choisi ? 'violet' : 'encre'} style={{ textAlign: 'center' }}>{titre}</Texte>
     </Pressable>
   );
 }
@@ -65,8 +64,8 @@ export function BoutonIcone({ nom, label, onPress, actif }: { nom: keyof typeof 
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [s.rond, { backgroundColor: actif ? c.violet : c.surface, borderColor: actif ? c.violet : c.trait, opacity: pressed ? 0.7 : 1 }]}>
-      <Icone nom={nom} couleur={actif ? c.surViolet : c.violet} taille={22} />
+      style={({ pressed }) => [s.rond, { backgroundColor: actif ? c.violetPale : c.surface, borderColor: actif ? c.violet : c.trait, opacity: pressed ? 0.7 : 1 }]}>
+      <Icone nom={nom} couleur={c.violet} taille={22} />
     </Pressable>
   );
 }
