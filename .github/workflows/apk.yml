@@ -1,10 +1,10 @@
-# Fabrique l'APK sans compte Expo ni outils Android sur le PC. Changer `version` dans mobile/app.json en lance un nouveau.
+# Fabrique l'APK sans compte Expo ni outils Android sur le PC, quand la version ou une dépendance change.
 name: APK Android
 on:
   workflow_dispatch:
   push:
     branches: [main, dev, feat]
-    paths: [mobile/app.json, .github/workflows/apk.yml]
+    paths: [mobile/app.json, mobile/package-lock.json, .github/workflows/apk.yml]
 permissions:
   contents: read
 jobs:
